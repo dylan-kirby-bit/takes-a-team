@@ -303,6 +303,29 @@ body::before{content:"";position:fixed;top:0;bottom:0;left:0;width:46px;z-index:
 .momentcard::after{content:"";position:absolute;top:0;bottom:0;left:18px;width:2px;background:rgba(232,181,42,.7)}
 .choice,.opt,.check{box-shadow:0 2px 0 rgba(21,71,52,.10)}
 .services{border-top:2px dashed rgba(21,71,52,.25)}
+.check.alone{border-style:dashed;opacity:.55;cursor:default}
+.check.alone.picked{opacity:1;border-color:var(--miss);border-style:solid}
+.check.alone i{border-color:rgba(21,71,52,.35)}
+.check.alone.picked i{background:var(--miss);border-color:var(--miss)} .check.alone.picked i::after{content:"\2715";color:#fff}
+.check.alone em{color:var(--miss)}
+.check.revealed.missed em{color:var(--good)}
+.check.could{border:1.5px dashed var(--good);cursor:default}
+.check.could i{background:transparent;border-color:var(--good)}
+.check.could em{color:var(--good)}
+.knowhead{font-family:var(--display);font-size:clamp(1.3rem,2.6vw,1.7rem);margin:0;color:var(--green);display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+.knowhead span{font-family:var(--body);font-size:1rem;font-weight:700;color:var(--good)}
+.knowpage .checks{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:none}
+@media (max-width:900px){.knowpage .checks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.knowpage .check{font-size:1.02rem;padding:12px 14px;gap:10px}
+.knowpage .check i{width:24px;height:24px}
+.knowpage .lbl2{display:flex;flex-direction:column;gap:2px}
+.knowpage .check em{margin-left:0;font-size:.72rem}
+.knowpage h2{font-size:clamp(1.6rem,3.6vw,2.4rem)}
+.stat.gold .n{font-size:clamp(1.6rem,3.4vw,2.4rem);white-space:nowrap}
+.boom h3{font-size:clamp(1.6rem,3.4vw,2.2rem)}
+.knowpage .svc span{font-size:.95rem}
+.tog.all{background:var(--green);color:#fff}
+.staffbar .lbl{align-self:center}
 </style>
 </head>
 <body>
@@ -319,7 +342,7 @@ body::before{content:"";position:fixed;top:0;bottom:0;left:0;width:46px;z-index:
 (() => {
 "use strict";
 /* Results are saved on this iPad, then each finished game sends itself to the Welcome game's Qualtrics survey. */
-const KEY_PLAYS = "welcomeGame.plays.v1", KEY_CFG = "welcomeGame.config.v1";
+const KEY_PLAYS = "welcomeGame.plays.v6", KEY_CFG = "welcomeGame.config.v1";
 const DEFAULTS = { event: "New Student Welcome", lastExport: "" };
 const QRS = [ { label: "iPhone", file: "qr-iphone.png" }, { label: "Android", file: "qr-android.png" } ];
 /* Accept the QR files as .png, .jpg or .jpeg; show a placeholder if none exist. */
@@ -334,94 +357,78 @@ window.qrFallback = img => {
 const IDLE_MS = 120000;   // an abandoned game returns to the start after 2 minutes (never on the QR screen)
 /* Results drop: the anonymous link to the Welcome game's own Qualtrics survey.
    Paste the link between the quotes. Left empty, results stay on the iPad (Copy / Export still work). */
-const DROP_URL = "";
+const DROP_URL = "https://baylor.qualtrics.com/jfe/form/SV_7O0vRj7eN5opXD0";
 const SEND_TIMEOUT_MS = 25000;
 
-/* ---------- content (from the "Welcome Game: Tile Drafts" doc) ----------
-   Every scenario has the same three kinds of answer, so results compare across tiles:
-   alone = handle it alone or wait · partial = a partial step · connect = connect with BUCC (the right play). */
-const KIND = { alone: "Handle it alone", partial: "Partial step", connect: "Connect with BUCC" };
-const COLUMNS = [
-  { id: "w1",  name: "Week 1",
-    gut: { q: "Which of these can help when you're settling in?",
-           items: ["A BUCC initial appointment", "Group counseling with other students", "Campus Living & Learning", "Getting involved in a student org, like Active Minds"] } },
-  { id: "w3",  name: "Week 3",
-    gut: { q: "Which of these can help when the newness wears off?",
-           items: ["One-on-one counseling", "Support any time by phone (Uwill, 24/7)", "Advice for parents and family", "Spiritual Life and your resident chaplain"] } },
-  { id: "ex",  name: "First exams",
-    gut: { q: "Which of these can help when classes feel heavy?",
-           items: ["BUCC counseling", "Study Skills Center", "MESA (Major Exploration & Success Advising)", "OALA (Access & Learning Accommodation)"] } },
-  { id: "mid", name: "Mid-semester",
-    gut: { q: "Which of these can help when you're questioning things?",
-           items: ["A BUCC initial appointment", "Career Center", "One Stop (Student Financial Services)", "Health Services"] } }
-];
+/* ---------- content (from the "Welcome Game: Moments v3" doc) ----------
+   One moment per tile, played twice as advice for a friend: a first take before "Know it", a second take after.
+   Each has 9 options: BUCC services (bucc), campus partners (partner), personal support (people), and going it alone (alone). */
+const COLUMNS = [ { id: "w1", name: "Week 1" }, { id: "w3", name: "Week 3" }, { id: "ex", name: "First exams" }, { id: "mid", name: "Mid-semester" } ];
+const O = (k, t, s) => ({ k, t, s });
 const TILES = [
-  { col: "w1", level: 100,
-    a: { text: "It's your first week. Everyone in your hall seems to already have their people, and you've eaten alone every night.",
-         alone: "Wait it out; it'll get better on its own", partial: "Text your friends from home every night",
-         connect: "Make an initial appointment with BUCC; they may suggest a group, too" },
-    b: { text: "Starting something new is harder than you expected. You're a little overwhelmed and not sure where to start.",
-         alone: "Figure it out on your own", partial: "Wait for things to settle down",
-         connect: "Make an initial appointment with BUCC" } },
-  { col: "w1", level: 200,
-    a: { text: "Classes are fine. You go to class, go back to your room, repeat. You're just quiet. It's not a big deal.",
-         alone: "It's just how you are", partial: "Join a club eventually",
-         connect: "Make an initial appointment with BUCC; a group may be a good fit, too" },
-    b: { text: "Your roommate moved in last semester and has a whole routine. You feel like a guest in your own room.",
-         alone: "Spend as little time there as possible", partial: "Vent to friends and let it ride",
-         connect: "Talk to your Community Leader, and to BUCC if it keeps weighing on you" } },
-  { col: "w3", level: 100,
-    a: { text: "The new-school buzz is gone. You're homesick, sleeping badly, and counting the days until break.",
-         alone: "Push through until break", partial: "Go home every weekend",
-         connect: "Reach out to BUCC; you don't need a crisis to come in" },
-    b: { text: "It's Sunday night. The week ahead feels like a lot, and you'd like to talk to someone tonight, not Monday.",
-         alone: "Scroll your phone until it passes", partial: "Wait until the office opens next week",
-         connect: "Call the 24/7 Uwill line tonight, then book with BUCC" } },
-  { col: "w3", level: 200,
-    a: { text: "Your mom texts every hour asking how you're doing. You say “fine” every time. It's easier than explaining.",
-         alone: "Keep saying “fine”", partial: "Stop answering for a while",
-         connect: "Talk it through at BUCC; families can call BUCC for advice too" },
-    b: { text: "You're up past 3 every night. Grades are okay, you're just tired. Everyone's tired, right?",
-         alone: "More coffee", partial: "Catch up on sleep on weekends",
-         connect: "Bring it up at BUCC; sleep and stress feed each other" } },
-  { col: "ex", level: 100,
-    a: { text: "You got a 58 on your first exam. You've never failed anything before.",
-         alone: "Study harder, on your own", partial: "Decide you're not cut out for this major",
-         connect: "Meet with the Study Skills Center, and talk to BUCC about the pressure" },
-    b: { text: "Your chest gets tight walking into exams and your mind goes blank, even when you studied.",
-         alone: "Hope it passes", partial: "Skip the next exam",
-         connect: "Make an initial appointment with BUCC; test anxiety is something BUCC helps with" } },
-  { col: "ex", level: 200,
-    a: { text: "You keep putting off your paper and can't figure out why. You're not lazy. It just feels heavy.",
-         alone: "Pull an all-nighter", partial: "Ignore it; it's just procrastination",
-         connect: "Make an initial appointment with BUCC" },
-    b: { text: "Everyone in your study group seems to get it. You nod along and say you're fine.",
-         alone: "Fake it until you catch up", partial: "Drop the class",
-         connect: "Talk to BUCC and a Study Skills coach; you're not the only one" } },
-  { col: "mid", level: 100,
-    a: { text: "You're seriously wondering if Baylor was the right choice. You've started looking at other schools.",
-         alone: "Keep it to yourself", partial: "Make the decision this week",
-         connect: "Talk it through with BUCC and MESA before deciding" },
-    b: { text: "Money's tight and financial aid stress is all you can think about.",
-         alone: "Pick up more shifts and hope", partial: "Ignore it until it's due",
-         connect: "Visit One Stop for the money, and BUCC for the stress" } },
-  { col: "mid", level: 200,
-    a: { text: "Nothing's wrong, exactly. You're just tired all the time, and things you used to enjoy feel flat.",
-         alone: "It's a phase", partial: "Wait for summer",
-         connect: "That's a reason to visit BUCC; you don't need a crisis" },
-    b: { text: "You're thinking about changing your major but don't want to disappoint your family.",
-         alone: "Stay in it to keep the peace", partial: "Switch without telling anyone",
-         connect: "The Career Center and MESA for the options, BUCC for the family conversation" } }
+  { col: "w1", level: 100, text: "It's your first week. Everyone in your hall seems to already have their people.",
+    opts: [O("bucc", "Make a free initial appointment at the Counseling Center", "BUCC initial appointment"), O("bucc", "Join a free Counseling Center group", "BUCC group"),
+           O("bucc", "Try free online therapy through Uwill", "Uwill therapy"), O("partner", "Talk to your Community Leader", "Community Leader"),
+           O("partner", "Talk with your resident chaplain", "Resident chaplain"), O("people", "Call family or a friend from home", "Family or friend"),
+           O("people", "Check out a student org", "Student org"), O("alone", "Stay in your room until it passes", "Stay in room"),
+           O("alone", "Wait for someone to invite you", "Wait to be invited")] },
+  { col: "w1", level: 200, text: "Classes are fine. You go to class, go back to your room, repeat. You're just quiet. It's not a big deal.",
+    opts: [O("bucc", "Make a free initial appointment at the Counseling Center", "BUCC initial appointment"), O("bucc", "Join a free Counseling Center group", "BUCC group"),
+           O("bucc", "Meet one-on-one with a Counseling Center counselor", "BUCC counseling"), O("partner", "Try a Campus Rec class or intramural", "Campus Rec"),
+           O("partner", "Go to an event your Community Leader is hosting", "Community Leader event"), O("people", "Grab a meal with someone from class", "Meal with classmate"),
+           O("people", "Check out a student org", "Student org"), O("alone", "Decide that's just how you are", "That's just me"),
+           O("alone", "Wait until next semester to try", "Wait until next semester")] },
+  { col: "w3", level: 100, text: "The new-school buzz is gone. You're homesick and counting the days until break.",
+    opts: [O("bucc", "Make a free initial appointment at the Counseling Center", "BUCC initial appointment"), O("bucc", "Join a free Counseling Center group", "BUCC group"),
+           O("bucc", "Reach Uwill after hours on a hard night", "Uwill after hours"), O("partner", "Talk with your resident chaplain", "Resident chaplain"),
+           O("partner", "Talk to your Community Leader", "Community Leader"), O("people", "Call or video chat with family", "Family"),
+           O("people", "Find one regular weekly thing on campus", "Weekly campus thing"), O("alone", "Count down the days and push through", "Push through"),
+           O("alone", "Skip things to stay in your room", "Stay in room")] },
+  { col: "w3", level: 200, text: "Your family keeps asking how it's going. It's been harder than you expected, and you're not sure how to say that.",
+    opts: [O("bucc", "Make a free initial appointment at the Counseling Center", "BUCC initial appointment"), O("bucc", "Let your family know they can call the Counseling Center for advice", "Family calls BUCC"),
+           O("bucc", "Talk it through with Uwill after hours", "Uwill after hours"), O("partner", "Talk with your resident chaplain", "Resident chaplain"),
+           O("partner", "Talk to your Community Leader", "Community Leader"), O("people", "Tell them honestly, even a little", "Tell family honestly"),
+           O("people", "Talk it over with a friend first", "Friend"), O("alone", "Keep saying “it's great!”", "Say it's great"),
+           O("alone", "Avoid their calls for a while", "Avoid calls")] },
+  { col: "ex", level: 100, text: "You got a 58 on your first exam. You've never failed anything before.",
+    opts: [O("bucc", "Make a free initial appointment at the Counseling Center to talk about the pressure", "BUCC initial appointment"), O("bucc", "Ask the Counseling Center to connect you with academic support", "BUCC academic connection"),
+           O("bucc", "Reach Uwill after hours if it's keeping you up", "Uwill after hours"), O("partner", "Meet with the Study Skills Center", "Study Skills"),
+           O("partner", "Meet with MESA about your major", "MESA"), O("people", "Go to your professor's office hours", "Office hours"),
+           O("people", "Tell family or a friend how it's really going", "Family or friend"), O("alone", "Study harder, on your own", "Study harder alone"),
+           O("alone", "Decide you're not cut out for this major", "Give up on major")] },
+  { col: "ex", level: 200, text: "You keep putting off your paper and can't figure out why. You're not lazy. It just feels heavy.",
+    opts: [O("bucc", "Make a free initial appointment at the Counseling Center", "BUCC initial appointment"), O("bucc", "Meet one-on-one with a Counseling Center counselor", "BUCC counseling"),
+           O("bucc", "Ask the Counseling Center to connect you with academic support", "BUCC academic connection"), O("partner", "Meet with a Study Skills coach", "Study Skills"),
+           O("partner", "Ask OALA if something is getting in the way of your learning", "OALA"), O("people", "Ask your professor for help getting started", "Professor"),
+           O("people", "Work alongside a friend at the library", "Study with friend"), O("alone", "Pull an all-nighter", "All-nighter"),
+           O("alone", "Ignore it; it's just procrastination", "Ignore it")] },
+  { col: "mid", level: 100, text: "You're seriously wondering if Baylor is the right fit. You've started looking at other schools.",
+    opts: [O("bucc", "Make a free initial appointment at the Counseling Center", "BUCC initial appointment"), O("bucc", "Talk through the decision with a Counseling Center counselor", "BUCC counseling"),
+           O("bucc", "Ask the Counseling Center to help you find the right campus office", "BUCC referral"), O("partner", "Meet with MESA", "MESA"),
+           O("partner", "Talk with the Career Center", "Career Center"), O("partner", "Talk with someone in Spiritual Life", "Spiritual Life"),
+           O("people", "Talk it over with family", "Family"), O("alone", "Decide this week, on your own", "Decide alone"),
+           O("alone", "Keep it to yourself", "Keep it to yourself")] },
+  { col: "mid", level: 200, text: "Nothing's wrong, exactly. You're just tired all the time, and things you used to enjoy feel flat.",
+    opts: [O("bucc", "Make a free initial appointment at the Counseling Center", "BUCC initial appointment"), O("bucc", "Join a free Counseling Center group", "BUCC group"),
+           O("bucc", "Try free ongoing online therapy through Uwill", "Uwill therapy"), O("partner", "Talk to Health Services", "Health Services"),
+           O("partner", "Get back to something you enjoy, like Campus Rec", "Campus Rec"), O("partner", "Talk with your resident chaplain", "Resident chaplain"),
+           O("people", "Tell a friend or family member", "Friend or family"), O("alone", "It's a phase; wait it out", "Wait it out"),
+           O("alone", "Keep busy so you don't notice", "Keep busy")] }
 ].map(t => ({ ...t, id: `${t.col}-${t.level}`, colName: COLUMNS.find(c => c.id === t.col).name }));
+// The same moment in the friend's own words, for "For a friend"
+const FRIEND = {"w1-100": "It's my first week. Everyone in my hall seems to already have their people.", "w1-200": "Classes are fine. I go to class, go back to my room, repeat. I'm just quiet. It's not a big deal.", "w3-100": "The new-school buzz is gone. I'm homesick and counting the days until break.", "w3-200": "My family keeps asking how it's going. It's been harder than I expected, and I'm not sure how to say that.", "ex-100": "I got a 58 on my first exam. I've never failed anything before.", "ex-200": "I keep putting off my paper and can't figure out why. I'm not lazy. It just feels heavy.", "mid-100": "I'm seriously wondering if Baylor is the right fit. I've started looking at other schools.", "mid-200": "Nothing's wrong, exactly. I'm just tired all the time, and things I used to enjoy feel flat."};
 const tileLabel = t => `${t.colName} · ${t.level}`;
+// Know it: what the Counseling Center helps with (the answer is all of them)
+const CONCERNS = ["Adjusting to college classes", "Stress about grades or exams", "Sleep that's off", "Changes in appetite",
+  "Feeling down or not like yourself", "Worry or anxiety", "Roommate or relationship stress", "Homesickness or family stress",
+  "Feeling like you don't belong", "Loss or grief", "Big decisions, like changing majors"];
 const SERVICES = ["An initial appointment to figure out what you need", "One-on-one counseling", "Group counseling",
-  "Support any time, day or night, by phone", "Online counseling, even off campus", "Help connecting to medication or psychiatry",
+  "After-hours support through Uwill", "Free ongoing online therapy through Uwill", "Help connecting to medication or psychiatry",
   "Finding specialized care off campus", "Advice for parents and friends", "Connecting you to academic support"];
-const PARTNERS = ["Career Center", "Major Exploration & Success Advising (MESA)", "Office of Access & Learning Accommodation (OALA)",
-  "One Stop Student Financial Services", "Study Skills Assistance", "Active Minds", "Beauchamp Addiction Recovery Center",
-  "Campus Recreation", "Health Services", "Spiritual Life & University Chaplain", "The Store", "Wellbeing Initiatives",
-  "Baylor Police", "Campus Living & Learning", "Care Team", "Equity, Civil Rights & Title IX",
-  "International Student & Scholar Services", "Multicultural Affairs"];
+const PARTNERS = ["Campus Living & Learning", "Study Skills Center", "MESA (Major Exploration & Success Advising)",
+  "OALA (Access & Learning Accommodation)", "Career Center", "One Stop Student Financial Services", "Health Services", "Spiritual Life"];
+const PARTNERS_MORE = ["Active Minds", "Beauchamp Addiction Recovery Center", "Campus Recreation", "Wellbeing Initiatives", "Baylor Police",
+  "Care Team", "Equity, Civil Rights & Title IX", "International Student & Scholar Services", "Multicultural Affairs", "The Store"];
 const USEFUL = [
   { id: "learned_will_use",  text: "I learned something new, and I'll use it." },
   { id: "learned_wont_use",  text: "I learned something new, but I probably won't use it." },
@@ -450,8 +457,8 @@ const sizeLabel = n => n >= 5 ? "5+" : String(n);
 
 /* ---------- navigation ---------- */
 function downs(){
-  const steps = ["Pick a moment", "Play 1", "Gut check", "Play 2", "Wrap-up"];
-  const order = { board:0, a:1, gut:2, reveal:2, b:3, useful:4, final:4, thanks:5 };
+  const steps = ["Pick a moment", "First take", "Know it", "Second take", "Do it"];
+  const order = { board:0, p1:1, know:2, p2:3, useful:4, final:4, thanks:5 };
   const at = order[screen];
   $("#downs").innerHTML = at === undefined ? "" : steps.map((s, i) =>
     `<span class="${at === i ? "on" : at > i ? "done" : ""}">${s}</span>`).join("");
@@ -467,11 +474,11 @@ document.addEventListener("pointerdown", bumpIdle, { passive: true });
 function startGroup(size){ lastGroup = { key: newId(), size, played: [] }; game = null; go("board"); }
 function newGame(tile){
   game = { id: newId(), tile, size: lastGroup.size, groupKey: lastGroup.key, repeat: lastGroup.played.length > 0,
-           startedAt: Date.now(), a: null, gutChecked: [], b: null, rowId: null,
-           order: { a: shuffle(["alone", "partial", "connect"]), b: shuffle(["alone", "partial", "connect"]) } };
-  go("a");
+           startedAt: Date.now(), p1: [], helps: [], prt: [], knowStage: 0, p2: [], p2Done: false, rowId: null,
+           order: shuffle([...tile.opts.keys()]) };   // same order in both plays, so they're easy to compare
+  go("p1");
 }
-const groupLine = () => isGroup() ? `<div class="groupnote">Team of ${sizeLabel(game.size)} · talk it over, then pick together</div>` : "";
+const groupLine = () => isGroup() ? `<div class="groupnote">Team of ${sizeLabel(game.size)} · talk it over, then choose together</div>` : "";
 
 /* ---------- screens ---------- */
 function render(){
@@ -503,71 +510,83 @@ function render(){
     </section>`;
     el.querySelectorAll("[data-tile]:not([disabled])").forEach(b => b.onclick = () => newGame(TILES.find(t => t.id === b.dataset.tile)));
   }
-  else if (screen === "a" || screen === "b") {
-    const part = screen, sc = game.tile[part], pick = game[part];
-    const opts = game.order[part].map(k => {
-      let cls = "", mark = "";
-      if (pick) {
-        if (k === "connect") { cls = "right"; mark = pick === k ? "✓ That's the play" : "✓ The play"; }
-        else if (k === pick) { cls = "wrong"; mark = "Your pick"; }
-        else cls = "dim";
+  else if (screen === "p1" || screen === "p2") {
+    const part = screen, isFriend = part === "p2", picks = game[part], done = isFriend && game.p2Done, opts = game.tile.opts;
+    const cards = game.order.map(i => {
+      const o = opts.at(i), on = picks.includes(i), ok = o.k !== "alone";
+      let cls = on ? "on" : "", mark = "";
+      if (done) {
+        cls = ok ? (on ? "revealed" : "could") : "alone" + (on ? " picked" : "");
+        mark = ok ? (on ? "Could help" : "Could help, too") : (on ? "Going it alone" : "");
       }
-      return `<button class="choice ${cls}" data-k="${k}" ${pick ? "disabled" : ""}>${mark ? `<span class="mark">${mark}</span>` : ""}${esc(sc[k])}</button>`;
+      return `<button class="check ${cls}" data-i="${i}" ${done ? "disabled" : ""}><i></i><span>${esc(o.t)}</span>${mark ? `<em>${mark}</em>` : ""}</button>`;
     }).join("");
-    const fb = !pick ? "" : pick === "connect"
-      ? `<div class="feedline good"><strong>That's the play.</strong><span>${part === "a" ? "Reaching out early is a study strategy, not a last resort." : "You don't need a crisis to come in. That's what BUCC is here for."}</span></div>`
-      : `<div class="feedline miss"><strong>Here's the play.</strong><span>${part === "a" ? "A lot of students wait. Getting support early keeps a hard week from becoming a hard semester." : "Connecting early is the move. BUCC is a starting point for whatever you're facing."}</span></div>`;
+    const nB = picks.filter(i => opts.at(i).k === "bucc").length, nB1 = game.p1.filter(i => opts.at(i).k === "bucc").length;
     el.innerHTML = `<section class="stack fade">
-      <div class="momentcard"><div class="when">${esc(tileLabel(game.tile))} · ${part === "a" ? "Play 1" : "Play 2"}</div>
-        <p class="scenario" style="max-width:none">${esc(sc.text)}</p></div>
+      <div class="momentcard"><div class="when">${esc(tileLabel(game.tile))} · ${isFriend ? "Second take" : "First take"}</div>
+        <p class="scenario" style="max-width:none">A friend tells you: “${esc(FRIEND[game.tile.id] || game.tile.text)}”</p></div>
       ${groupLine()}
-      <span class="eyebrow">What's the play?</span>
-      <div class="choices">${opts}</div>
-      ${fb}
-      ${pick ? `<div class="row"><button class="btn" id="next">${part === "a" ? "Gut check" : "Next"}</button></div>` : ""}
+      ${done
+        ? `<div class="feedline good"><strong>Here's who could be on the team.</strong><span>Everything except going it alone could help, and the Counseling Center is part of the plan. You suggested ${nB} Counseling Center option${nB === 1 ? "" : "s"} this time${game.repeat ? "" : ` (${nB1} the first time)`}.</span></div>`
+        : `<span class="eyebrow">${isFriend ? "Now that you know more: what would you recommend? Choose everything you'd suggest." : "What would you recommend? Choose everything you'd suggest."}</span>`}
+      <div class="checks">${cards}</div>
+      <div class="row">${done
+        ? `<button class="btn" id="next">Do it</button>`
+        : `<button class="btn" id="lock" ${picks.length ? "" : "disabled"}>That's what ${isGroup() ? "we'd" : "I'd"} recommend</button>`}</div>
     </section>`;
-    if (!pick) el.querySelectorAll("[data-k]").forEach(b => b.onclick = () => {
-      game[part] = b.dataset.k;
-      if (part === "b") { game.secs = Math.round((Date.now() - game.startedAt) / 1000); saveGame(); }
-      render();
-    });
-    else $("#next").onclick = () => go(part === "a" ? "gut" : "useful");
-  }
-  else if (screen === "gut" || screen === "reveal") {
-    const col = COLUMNS.find(c => c.id === game.tile.col), rev = screen === "reveal";
-    const n = game.gutChecked.length;
-    el.innerHTML = `<section class="stack fade" style="gap:18px">
-      <div><span class="eyebrow">Gut check · ${esc(col.name)}</span><h2>${esc(col.gut.q)}</h2></div>
-      ${rev ? `<div class="allfour pop">All four can help.</div><p class="fine" style="margin-top:-8px">You picked ${n} of 4. BUCC can connect you to every one of them.</p>`
-            : `<p class="small">Tap every one you think can help${isGroup() ? ", together" : ""}.</p>`}
-      <div class="checks">${col.gut.items.map((it, i) => {
-        const on = game.gutChecked.includes(i);
-        return `<button class="check ${rev ? "revealed" + (on ? "" : " missed") : on ? "on" : ""}" data-i="${i}" ${rev ? "disabled" : ""}><i></i><span>${esc(it)}</span>${rev && !on ? "<em>Also helps</em>" : ""}</button>`; }).join("")}</div>
-      ${rev ? `<div class="services pop">
-          <h3>Everything BUCC can help with</h3>
-          <div class="svc">${SERVICES.map(s => `<span>${esc(s)}</span>`).join("")}</div>
-          <div class="row"><button class="btn small ghost" id="partners">${game.showPartners ? "Hide" : "+ 18"} campus partners</button></div>
-          ${game.showPartners ? `<div class="svc partners">${PARTNERS.map(p => `<span>${esc(p)}</span>`).join("")}</div>` : ""}
-          <p class="fine">Everything BUCC provides directly is free, including 24/7 support through Uwill. For care we connect you to, we help you navigate insurance.</p>
-        </div>
-        <div class="row"><button class="btn" id="next">Play 2</button></div>`
-      : `<div class="row"><button class="btn" id="check">Check my answers</button></div>`}
-    </section>`;
-    if (!rev) {
+    if (!done) {
       el.querySelectorAll("[data-i]").forEach(b => b.onclick = () => {
-        const i = +b.dataset.i, s = game.gutChecked;
-        game.gutChecked = s.includes(i) ? s.filter(x => x !== i) : [...s, i];
-        b.classList.toggle("on");
+        const i = +b.dataset.i, cur = game[part];
+        game[part] = cur.includes(i) ? cur.filter(x => x !== i) : [...cur, i];
+        render();
       });
-      $("#check").onclick = () => go("reveal");
-    } else {
-      $("#partners").onclick = () => { game.showPartners = !game.showPartners; render(); };
-      $("#next").onclick = () => go("b");
-    }
+      $("#lock").onclick = () => {
+        if (!isFriend) { go(game.repeat ? "p2" : "know"); return; }   // a group playing again already saw Know it
+        game.p2Done = true; game.secs = Math.round((Date.now() - game.startedAt) / 1000); saveGame();
+        render(); window.scrollTo(0, 0);
+      };
+    } else $("#next").onclick = () => go("useful");
+  }
+  else if (screen === "know") {
+    // Stage 0: what does it help with? · Stage 1: all of them, now which partners? · Stage 2: and we don't do it alone
+    const st = game.knowStage, helps = game.helps, prt = game.prt;
+    const grid = (list, got, revealed, key, extra) => `<div class="checks">${list.map((it, i) => { const on = got.includes(i);
+      return `<button class="check ${revealed ? (on ? "revealed" : "could") : on ? "on" : ""}" data-k="${key}" data-i="${i}" ${revealed ? "disabled" : ""}><i></i><span class="lbl2">${esc(it)}${revealed && !on ? `<em>${extra}</em>` : ""}</span></button>`; }).join("")}</div>`;
+    el.innerHTML = `<section class="stack fade knowpage" style="gap:16px">
+      <div><span class="eyebrow">Know it</span>
+        <h2>${st === 0 ? "What can the Counseling Center help with?" : "All of them. For free."}</h2>
+        <p class="small" style="margin-top:6px">${st === 0
+          ? `Tap every one you think it helps with${isGroup() ? " (talk it over)" : ""}.`
+          : `You picked ${helps.length} of ${CONCERNS.length}. Your wellbeing and your grades are connected, and the Baylor University Counseling Center (BUCC) supports both, from everyday stress to diagnosable conditions. Parents can call us too.`}</p></div>
+      ${grid(CONCERNS, helps, st > 0, "helps", "This too")}
+      ${st >= 1 ? `<div class="services pop" style="gap:14px">
+        <h3>${st === 1 ? "Which of these campus partners do you think BUCC works with?" : "And we don't do it alone."}</h3>
+        <p class="fine">${st === 1 ? "Tap every one you think." : `You picked ${prt.length} of ${PARTNERS.length}. BUCC works hand in hand with all of them, and more, so you get connected to the right support.`}</p>
+        ${grid(PARTNERS, prt, st > 1, "prt", "This one too")}
+        ${st === 2 ? `<div class="row"><button class="btn small ghost" id="more">${game.showMore ? "Hide" : "+ 10 more"} partners</button></div>
+          ${game.showMore ? `<div class="svc partners">${PARTNERS_MORE.map(p => `<span>${esc(p)}</span>`).join("")}</div>` : ""}
+          <h3 style="margin-top:8px">Ways to get help</h3>
+          <div class="svc">${SERVICES.map(x => `<span>${esc(x)}</span>`).join("")}</div>
+          <p class="fine">Everything BUCC provides directly is free, including therapy through Uwill. Call BUCC during business hours to make an appointment; Uwill is there after hours. For care we connect you to, we help you navigate insurance.</p>` : ""}
+      </div>` : ""}
+      <div class="row">${st === 2 ? `<button class="btn" id="next">Second take</button>` : `<button class="btn" id="lock">Show me</button>`}</div>
+    </section>`;
+    el.querySelectorAll("[data-i]:not([disabled])").forEach(b => b.onclick = () => {
+      const k = b.dataset.k, i = +b.dataset.i, cur = game[k];
+      game[k] = cur.includes(i) ? cur.filter(x => x !== i) : [...cur, i];
+      b.classList.toggle("on");
+    });
+    if ($("#lock")) $("#lock").onclick = () => {
+      game.knowStage = st + 1; render();
+      if (st === 0) { const h = el.querySelector(".services"); if (h) h.scrollIntoView({ behavior: "smooth", block: "start" }); }
+      else window.scrollTo(0, 0);
+    };
+    if ($("#next")) $("#next").onclick = () => go("p2");
+    if ($("#more")) $("#more").onclick = () => { game.showMore = !game.showMore; render(); };
   }
   else if (screen === "useful") {
     el.innerHTML = `<section class="stack fade">
-      <span class="eyebrow">Last question</span><h2>Was this useful?</h2>
+      <span class="eyebrow">Do it · one quick question</span><h2>Was this useful?</h2>
       ${groupLine()}
       <div class="opts">${USEFUL.map(u => `<button class="opt" data-u="${u.id}">${esc(u.text)}</button>`).join("")}</div>
     </section>`;
@@ -575,21 +594,22 @@ function render(){
   }
   else if (screen === "final") {
     const toggles = isGroup()
-      ? Array.from({ length: game.size + 1 }, (_, k) => `<button class="tog" data-n="${k}">${k}${k === game.size ? (game.size === 5 ? "+" : "") + " (all)" : ""}</button>`).join("")
-      : `<button class="tog" data-n="1">Saved or already had it ✓</button><button class="tog" data-n="0">Didn't save</button>`;
+      ? `<button class="tog all" data-n="${game.size}">Everyone saved it or already had it ✓</button><span class="lbl">or how many:</span>` +
+        Array.from({ length: game.size }, (_, k) => `<button class="tog" data-n="${k}">${k}</button>`).join("")
+      : `<button class="tog all" data-n="1">Saved it or already had it ✓</button><button class="tog" data-n="0">Didn't save</button>`;
     el.innerHTML = `<section class="stack fade">
       <div class="final">
         <div class="stack" style="gap:16px">
           <span class="eyebrow">Your first step</span>
           <h2>Put BUCC in your phone</h2>
-          <p class="scenario">Scan the code for your phone to save the Counseling Center's contacts, including 24/7 support.</p>
-          <p class="crisis">Any time, day or night: <b>Uwill (833) 969-3998</b> · Office hours: <b>(254) 710-2467</b></p>
+          <p class="scenario">Scan the code for your phone to save the Counseling Center's contacts, including after-hours support.</p>
+          <p class="crisis">Business hours: <b>BUCC (254) 710-2467</b> · After hours: <b>Uwill (833) 969-3998</b></p>
         </div>
         <div class="qrs">${QRS.map(q => `<figure>
           <div class="qr"><img src="${q.file}" alt="${q.label} QR code that saves the Counseling Center contacts" data-label="${q.label}" onerror="qrFallback(this)"></div>
           <figcaption>${q.label}</figcaption></figure>`).join("")}</div>
       </div>
-      <div class="staffbar"><span class="lbl">Staff: ${isGroup() ? "how many saved it or already had it? Tap to finish." : "saved it or already had it?"}</span>
+      <div class="staffbar"><span class="lbl">Staff: ${isGroup() ? "did they save it, or already have it? Tap to finish." : "saved it or already had it?"}</span>
         <div class="savedrow">${toggles}</div>
         <div class="row"><button class="btn small ghost" id="finish">Skip</button></div></div>
     </section>`;
@@ -624,10 +644,9 @@ function wireHold(btn){
 
 /* ---------- saving: one row per tile played ---------- */
 function saveGame(){
-  const col = COLUMNS.find(c => c.id === game.tile.col);
   const row = { id: newId(), gameId: game.id, groupKey: game.groupKey, repeat: game.repeat, groupSize: game.size,
-    event: cfg.event, at: new Date().toISOString(), tile: game.tile.id,
-    a: game.a, gut: game.gutChecked.slice().sort(), gutOf: col.gut.items.length, b: game.b, secs: game.secs,
+    event: cfg.event, at: new Date().toISOString(), tile: game.tile.id, sawKnow: !game.repeat,
+    p1: game.p1.slice().sort(), helps: game.helps.slice().sort(), prt: game.prt.slice().sort(), p2: game.p2.slice().sort(), secs: game.secs,
     useful: null, savedCount: null };
   game.rowId = row.id;
   plays = [row, ...plays];
@@ -639,31 +658,42 @@ function updateRow(patch){
 }
 
 /* ---------- results ---------- */
-const tileOf = id => TILES.find(t => t.id === id) || { colName: "?", level: "?", col: "" };
-function summarize(rows){
-  const firsts = rows.filter(r => !r.repeat);
-  const n = firsts.reduce((s, r) => s + r.groupSize, 0);
-  const games = rows.length;
-  const pre = rows.filter(r => r.a === "connect").length, post = rows.filter(r => r.b === "connect").length;
-  const gutPts = rows.reduce((s, r) => s + (r.gut || []).length, 0), gutMax = rows.reduce((s, r) => s + (r.gutOf || 4), 0);
-  const answered = rows.filter(r => r.useful);
-  const willUse = answered.filter(r => r.useful === "learned_will_use").length;
-  const helpful = answered.filter(r => r.useful === "learned_will_use" || r.useful === "good_reminder").length;
-  const savedRows = firsts.filter(r => r.savedCount !== null && r.savedCount !== undefined);
-  // a group's contact count is taken from the last tile it finished with a count
-  const savedByGroup = {};
-  rows.forEach(r => { if (r.savedCount !== null && r.savedCount !== undefined && !(r.groupKey in savedByGroup)) savedByGroup[r.groupKey] = r.savedCount; });
-  const saved = Object.values(savedByGroup).reduce((s, v) => s + v, 0);
-  const groupsMore = new Set(rows.filter(r => r.repeat).map(r => r.groupKey)).size;
-  return { n, games, groups: firsts.length, groupsMore, pre, post, gutPts, gutMax, usefulN: answered.length, willUse, helpful, saved,
-           savedGroups: Object.keys(savedByGroup).length, savedRows: savedRows.length };
+const tileOf = id => TILES.find(t => t.id === id) || { colName: "?", level: "?", col: "", text: "", opts: [] };
+// One play: what was chosen, how many BUCC services and partners (out of those offered), and whether any going-it-alone
+function playStats(r, part){
+  const opts = tileOf(r.tile).opts, picks = (r[part] || []).map(i => opts.at(i)).filter(Boolean);
+  const of = k => opts.filter(o => o.k === k).length, n = k => picks.filter(o => o.k === k).length;
+  return { picks: picks.map(o => o.s).join("; "), bucc: n("bucc"), buccOf: of("bucc"), prt: n("partner"), prtOf: of("partner"), alone: picks.some(o => o.k === "alone") };
 }
-const COLS = ["event","date_time","game_id","group_size","repeat","tile","play1_choice","play1_correct","gut_score","gut_missed","play2_choice","play2_correct","usefulness","saved_contact","seconds"];
-function gutMissed(r){ const col = COLUMNS.find(c => c.id === tileOf(r.tile).col); return col ? col.gut.items.filter((_, i) => !(r.gut || []).includes(i)).join("; ") : ""; }
+function summarize(rows){
+  const firsts = rows.filter(r => !r.repeat), knowRows = rows.filter(r => r.sawKnow);
+  const n = firsts.reduce((s, r) => s + r.groupSize, 0), games = rows.length;
+  const P1 = rows.map(r => playStats(r, "p1")), P2 = rows.map(r => playStats(r, "p2"));
+  const count = (xs, f) => xs.filter(f).length, sum = (xs, f) => xs.reduce((s, x) => s + f(x), 0);
+  const answered = rows.filter(r => r.useful);
+  const helpful = answered.filter(r => r.useful === "learned_will_use" || r.useful === "good_reminder").length;
+  const savedByGroup = {};   // a group's contact count comes from the latest tile it finished with a count
+  rows.forEach(r => { if (r.savedCount !== null && r.savedCount !== undefined && !(r.groupKey in savedByGroup)) savedByGroup[r.groupKey] = r.savedCount; });
+  return { n, games, groupsMore: new Set(rows.filter(r => r.repeat).map(r => r.groupKey)).size,
+    any1: count(P1, x => x.bucc > 0), any2: count(P2, x => x.bucc > 0),
+    b1: sum(P1, x => x.bucc), b2: sum(P2, x => x.bucc), bOf: sum(P1, x => x.buccOf),
+    p1: sum(P1, x => x.prt), p2: sum(P2, x => x.prt), pOf: sum(P1, x => x.prtOf),
+    alone1: count(P1, x => x.alone), alone2: count(P2, x => x.alone),
+    helpsPts: sum(knowRows, r => (r.helps || []).length), helpsMax: knowRows.length * CONCERNS.length,
+    prtPts: sum(knowRows, r => (r.prt || []).length), prtMax: knowRows.length * PARTNERS.length,
+    usefulN: answered.length, helpful, saved: Object.values(savedByGroup).reduce((s, v) => s + v, 0) };
+}
+const notKnown = (list, got) => list.filter((_, i) => !(got || []).includes(i)).join("; ");
+const knowCells = r => r.sawKnow
+  ? [`${(r.helps || []).length} of ${CONCERNS.length}`, notKnown(CONCERNS, r.helps), `${(r.prt || []).length} of ${PARTNERS.length}`, notKnown(PARTNERS, r.prt)]
+  : ["", "", "", ""];
+const playCells = x => [x.picks, `${x.bucc} of ${x.buccOf}`, `${x.prt} of ${x.prtOf}`, x.alone ? "Yes" : "No"];
+const COLS = ["event","date_time","game_id","group_size","repeat","tile","play1_picks","play1_bucc","play1_partners","play1_alone",
+  "thought_helps","didnt_think_helps","thought_partners","didnt_think_partners","play2_picks","play2_bucc","play2_partners","play2_alone","usefulness","saved_contact","seconds"];
 function rowValues(rows){
   return rows.slice().reverse().map(r => [r.event, r.at, r.gameId, sizeLabel(r.groupSize), r.repeat ? "Yes" : "No", tileLabel(tileOf(r.tile)),
-    KIND[r.a] || "", r.a === "connect", `${(r.gut || []).length} of ${r.gutOf || 4}`, gutMissed(r),
-    KIND[r.b] || "", r.b === "connect", (USEFUL.find(u => u.id === r.useful) || {}).text || "", r.savedCount ?? "", r.secs ?? ""].map(v => String(v ?? "")));
+    ...playCells(playStats(r, "p1")), ...knowCells(r), ...playCells(playStats(r, "p2")),
+    (USEFUL.find(u => u.id === r.useful) || {}).text || "", r.savedCount ?? "", r.secs ?? ""].map(v => String(v ?? "")));
 }
 const csvCell = v => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
 const toCSV = rows => [COLS.join(","), ...rowValues(rows).map(r => r.map(csvCell).join(","))].join("\n");
@@ -674,20 +704,13 @@ const toTSV = rows => [COLS.join("\t"), ...rowValues(rows).map(r => r.map(v => v
    A hidden frame opens the results-drop survey with the game in the link; the survey submits itself and redirects
    to sent.html (on this same site), which tells the game it landed. Offline games wait and go out once back online. */
 function qualtricsFields(r){
-  const t = tileOf(r.tile);
+  const a = playCells(playStats(r, "p1")), b = playCells(playStats(r, "p2")), k = knowCells(r);
   return {
-    Event: r.event,
-    Played: fmtDate(r.at),
-    Game: String(r.gameId).slice(-6),
-    Group_size: sizeLabel(r.groupSize),
-    Repeat: r.repeat ? "Yes" : "No",
-    Tile: tileLabel(t),
-    Play1_choice: KIND[r.a] || "",
-    Play1_result: r.a ? (r.a === "connect" ? "Correct" : "Missed") : "",
-    Gut_score: `${(r.gut || []).length} of ${r.gutOf || 4}`,
-    Gut_missed: gutMissed(r),
-    Play2_choice: KIND[r.b] || "",
-    Play2_result: r.b ? (r.b === "connect" ? "Correct" : "Missed") : "",
+    Event: r.event, Played: fmtDate(r.at), Game: String(r.gameId).slice(-6),
+    Group_size: sizeLabel(r.groupSize), Repeat: r.repeat ? "Yes" : "No", Tile: tileLabel(tileOf(r.tile)),
+    Play1_picks: a[0], Play1_BUCC: a[1], Play1_partners: a[2], Play1_alone: a[3],
+    Thought_helps: k[0], Didnt_think_helps: k[1], Thought_partners: k[2], Didnt_think_partners: k[3],
+    Play2_picks: b[0], Play2_BUCC: b[1], Play2_partners: b[2], Play2_alone: b[3],
     Useful: (USEFUL.find(u => u.id === r.useful) || {}).text || "",
     Saved_contact: r.savedCount === null || r.savedCount === undefined ? "" : String(r.savedCount),
     Seconds: r.secs ?? ""
@@ -741,7 +764,7 @@ function renderStaff(el){
   const s = summarize(rows);
   const unsent = DROP_URL ? plays.filter(p => !p.sent).length : 0;
   const statement = s.games
-    ? `At ${cfg.event}, we reached ${s.n} students and family members across ${s.games} game${s.games === 1 ? "" : "s"}${s.groupsMore ? ` (${s.groupsMore} group${s.groupsMore === 1 ? "" : "s"} chose to play again)` : ""}. Before the gut check, ${pct(s.pre, s.games)}% of games chose to connect with BUCC; after it, ${pct(s.post, s.games)}% did. Players recognized ${pct(s.gutPts, s.gutMax)}% of the services and partners that can help, and ${pct(s.helpful, s.usefulN)}% said they learned something new or got a good reminder.`
+    ? `At ${cfg.event}, we reached ${s.n} ${s.n === 1 ? "person" : "people"} (students and family members) across ${s.games} game${s.games === 1 ? "" : "s"}${s.groupsMore ? ` (${s.groupsMore} group${s.groupsMore === 1 ? "" : "s"} chose to play again)` : ""}. Players thought the Counseling Center could help with ${pct(s.helpsPts, s.helpsMax)}% of common student concerns, from sleep and stress to homesickness, and knew it works with ${pct(s.prtPts, s.prtMax)}% of its campus partners. Asked what they'd recommend to a struggling friend, ${pct(s.any1, s.games)}% of games included BUCC; after learning what BUCC offers, ${pct(s.any2, s.games)}% did, and choices to go it alone fell from ${pct(s.alone1, s.games)}% to ${pct(s.alone2, s.games)}%. ${pct(s.saved, s.n)}% of people saved BUCC's contact on the spot.`
     : "";
   const bar = (label, a, b, cls) => `<div class="bar"><span>${label}</span><div class="track"><div class="fill ${cls}" style="width:${pct(a, b)}%"></div></div><span class="v">${pct(a, b)}%</span></div>`;
   el.innerHTML = `<section class="panel fade">
@@ -757,24 +780,32 @@ function renderStaff(el){
     ${s.games ? `
     <div class="stats">
       <div class="stat"><div class="n">${s.n}</div><div class="l">People reached · ${s.games} game${s.games === 1 ? "" : "s"}, ${s.groupsMore} played again</div></div>
-      <div class="stat"><div class="n">${pct(s.pre, s.games)}%</div><div class="l">Made the play before (Play 1)</div></div>
-      <div class="stat gold"><div class="n">${pct(s.post, s.games)}%</div><div class="l">Made the play after (Play 2)</div></div>
-      <div class="stat"><div class="n">${pct(s.gutPts, s.gutMax)}%</div><div class="l">Services & partners recognized</div></div>
+      <div class="stat"><div class="n">${pct(s.helpsPts, s.helpsMax)}%</div><div class="l">Concerns they thought BUCC helps with</div></div>
+      <div class="stat gold"><div class="n">${pct(s.any1, s.games)}% → ${pct(s.any2, s.games)}%</div><div class="l">Included BUCC: first take → second take</div></div>
+      <div class="stat"><div class="n">${pct(s.saved, s.n)}%</div><div class="l">Saved the contact or already had it</div></div>
     </div>
-    <div class="sec"><h3>Before and after</h3><div class="bars">
-      ${bar("Play 1 (before)", s.pre, s.games, "")}
-      ${bar("Play 2 (after)", s.post, s.games, "post")}
-      ${bar("Learned something or good reminder", s.helpful, s.usefulN, "saved")}
+    <div class="sec"><h3>First take → second take</h3><div class="bars">
+      ${bar("BUCC services chosen: first take", s.b1, s.bOf, "")}
+      ${bar("BUCC services chosen: second take", s.b2, s.bOf, "post")}
+      ${bar("Campus partners chosen: first take", s.p1, s.pOf, "")}
+      ${bar("Campus partners chosen: second take", s.p2, s.pOf, "post")}
+      ${bar("Went it alone: first take", s.alone1, s.games, "")}
+      ${bar("Went it alone: second take", s.alone2, s.games, "post")}
+    </div></div>
+    <div class="sec"><h3>Know it · Do it</h3><div class="bars">
+      ${bar("Concerns they thought BUCC helps with", s.helpsPts, s.helpsMax, "")}
+      ${bar("Partners they thought BUCC works with", s.prtPts, s.prtMax, "")}
       ${bar("Saved the contact or already had it (people)", s.saved, s.n, "saved")}
+      ${bar("Learned something or good reminder", s.helpful, s.usefulN, "saved")}
     </div></div>
     <div class="sec"><h3>By moment</h3><div class="tablewrap"><table>
-      <thead><tr><th>Moment</th><th>Games</th><th>Play 1</th><th>Play 2</th><th>Gut check</th></tr></thead><tbody>
+      <thead><tr><th>Moment</th><th>Games</th><th>Included BUCC (first → second)</th><th>Went alone (first → second)</th></tr></thead><tbody>
       ${TILES.map(t => { const tr = rows.filter(r => r.tile === t.id); if (!tr.length) return "";
         const ts = summarize(tr);
-        return `<tr><td>${esc(tileLabel(t))}</td><td>${tr.length}</td><td>${pct(ts.pre, ts.games)}%</td><td>${pct(ts.post, ts.games)}%</td><td>${pct(ts.gutPts, ts.gutMax)}%</td></tr>`; }).join("")}
+        return `<tr><td>${esc(tileLabel(t))}</td><td>${tr.length}</td><td>${pct(ts.any1, ts.games)}% → ${pct(ts.any2, ts.games)}%</td><td>${pct(ts.alone1, ts.games)}% → ${pct(ts.alone2, ts.games)}%</td></tr>`; }).join("")}
       </tbody></table></div></div>
     <div class="sec"><h3>Impact statement</h3><div class="statement">${esc(statement)}</div></div>`
-    : `<p class="scenario muted">No plays yet for this event. Each tile played adds one row: the moment, group size, both plays, the gut check, how useful it was, and how many saved the contact.</p>`}
+    : `<p class="scenario muted">No plays yet for this event. Each tile played adds one row: the moment, group size, what they'd recommend to a friend before and after Know it, which concerns and partners they connected with BUCC, how useful it was, and how many saved the contact.</p>`}
     <div class="sec"><h3>Results</h3>
       <div class="row">
         ${DROP_URL && unsent ? `<button class="btn small" id="sendRes">Send now</button>` : ""}

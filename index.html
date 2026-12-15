@@ -43,6 +43,12 @@ h1 em{font-style:normal;color:var(--gold)}
 .game .go{margin-top:auto;align-self:flex-start;font-family:var(--display);font-weight:800;text-transform:uppercase;letter-spacing:.08em;font-size:1.2rem;padding:12px 24px;border-radius:4px;background:var(--gold);color:var(--gold-ink)}
 .game.new{border-color:var(--gold)}
 .foot{color:var(--chalk-dim);font-size:.85rem}
+.protohead{font-family:var(--display);font-weight:800;text-transform:uppercase;font-size:1.6rem;margin:8px 0 0;border-top:2px solid var(--line);padding-top:18px}
+.protohead span{font-family:var(--body);font-size:.95rem;font-weight:600;text-transform:none;color:var(--chalk-dim);margin-left:10px}
+.protos{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:900px){.protos{grid-template-columns:1fr}}
+.protos .game{min-height:200px;padding:18px}
+.protos .game strong{font-size:clamp(1.6rem,3vw,2.1rem)}
 </style>
 </head>
 <body>
@@ -65,6 +71,11 @@ h1 em{font-style:normal;color:var(--gold)}
       <p>Pick a moment from the first semester and find out who's on your team.</p>
       <span class="go">Open game</span>
     </a>
+  </nav>
+  <h2 class="protohead">More for New Student Welcome</h2>
+  <nav class="games">
+    <a class="game" href="pack.html"><span class="when">New Student Welcome</span><strong>Lighten the Load</strong><p>Unzip a friend's heavy backpack and find out who can help carry what's inside.</p><span class="go">Open game</span></a>
+    <a class="game" href="path.html"><span class="when">New Student Welcome</span><strong>The Semester Path</strong><p>Roll from move-in to finals, helping friends along the way. Reach out and climb; go it alone and you might slide.</p><span class="go">Open game</span></a>
   </nav>
   <div class="foot">Baylor University Counseling Center outreach · Each game keeps its own results and sends them to its own Qualtrics survey.</div>
 </div>
