@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MHM Arcade">
+<meta name="theme-color" content="#f6f2e7">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>First Thing That Comes to Mind</title>
+<style>
+/* Shared look for the prototype games: a semester binder. Cream paper, deep green ink, gold accents. Built-in fonts only. */
+:root{
+  --paper:#f6f2e7; --card:#fff; --tint:#e9f1ea; --line:rgba(21,71,52,.14); --line2:rgba(21,71,52,.35);
+  --green:#154734; --dim:#5a6e62; --gold:#e8b52a; --gold-ink:#1b2a20; --gold-text:#8a6500;
+  --good:#2c7a4b; --miss:#b4532f;
+  --display:"Iowan Old Style","Palatino Linotype","Palatino","Book Antiqua",Georgia,serif;
+  --body:"Avenir Next","Segoe UI","Helvetica Neue",system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background-color:var(--paper);color:var(--green);font-family:var(--body);font-size:17px;line-height:1.45;
+  background-image:repeating-linear-gradient(180deg,transparent 0 35px,rgba(21,71,52,.07) 35px 36px);
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-user-select:none;user-select:none;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body::before{content:"";position:fixed;top:0;bottom:0;left:0;width:46px;z-index:0;pointer-events:none;
+  background:radial-gradient(circle at 23px 50%,#d9d2bf 0 9px,rgba(21,71,52,.25) 9px 10px,transparent 10.5px) 0 0/46px 120px repeat-y;
+  border-right:2px solid rgba(232,181,42,.55)}
+#app{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:14px 20px 28px 66px;display:flex;flex-direction:column;gap:20px;min-height:100vh}
+.board{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;border-bottom:3px solid var(--green)}
+.brand{font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:.95rem;padding-bottom:10px}
+.brand b{color:var(--gold-text)}
+.downs{display:flex;gap:4px;flex-wrap:wrap}
+.downs span{font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:6px 12px;border:1.5px solid var(--line2);border-bottom:0;border-radius:8px 8px 0 0;background:#fbf8f0;color:var(--dim)}
+.downs span.on{background:var(--green);color:#fff;border-color:var(--green)}
+.downs span.done{background:#efe8d4;color:var(--green)}
+#screen{flex:1;display:flex;flex-direction:column}
+.stack{display:flex;flex-direction:column;gap:18px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.eyebrow{font-weight:700;letter-spacing:.16em;text-transform:uppercase;font-size:.85rem;color:var(--gold-text)}
+h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;color:var(--green)}
+h1{font-size:clamp(3rem,8vw,5.2rem)} h2{font-size:clamp(1.9rem,4.4vw,2.8rem)} h3{font-size:clamp(1.3rem,2.6vw,1.7rem)}
+h1 em{font-style:italic;color:var(--gold-text)}
+.lead{font-size:clamp(1.15rem,2.2vw,1.45rem);margin:0;max-width:60ch}
+.small{font-size:1rem;color:var(--dim);margin:0}
+.btn{appearance:none;border:0;cursor:pointer;font:inherit;font-weight:700;font-size:1.2rem;letter-spacing:.02em;padding:14px 28px;border-radius:999px;background:var(--green);color:#fff;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.btn:active{transform:scale(.98)} .btn[disabled]{opacity:.35;cursor:default}
+.btn.ghost{background:transparent;color:var(--green);border:2px solid var(--green)}
+.btn.small{font-size:.95rem;padding:9px 18px}
+.btn.gold{background:var(--gold);color:var(--gold-ink)}
+.btn.warn{background:transparent;color:var(--miss);border:2px solid var(--miss)}
+.sizes{display:flex;gap:12px;flex-wrap:wrap}
+.sizes .btn{min-width:92px;font-size:2rem;font-family:var(--display);background:var(--gold);color:var(--gold-ink);padding:16px 0}
+.card{background:var(--card);border-radius:10px;box-shadow:0 2px 0 rgba(21,71,52,.12),0 0 0 1px rgba(21,71,52,.12);padding:18px 20px}
+.indexcard{background:#fff repeating-linear-gradient(180deg,transparent 0 33px,rgba(21,71,52,.08) 33px 34px);border-top:10px solid var(--green);border-radius:4px;box-shadow:0 2px 0 rgba(21,71,52,.12),0 0 0 1px rgba(21,71,52,.12);padding:16px 20px 16px 30px;position:relative}
+.indexcard::after{content:"";position:absolute;top:0;bottom:0;left:18px;width:2px;background:rgba(232,181,42,.7)}
+.tag{display:inline-block;font-size:.72rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:var(--tint);color:var(--green)}
+.tag.cc{background:var(--green);color:#fff} .tag.partner{background:#efe8d4;color:var(--gold-text)}
+.meter{height:22px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line2);overflow:hidden}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--good));border-radius:999px;transition:width .6s ease}
+.meterline{display:flex;justify-content:space-between;font-weight:700;font-size:.95rem}
+.opts{display:flex;flex-direction:column;gap:12px;max-width:820px}
+.opt{appearance:none;font:inherit;font-size:1.2rem;font-weight:600;text-align:left;color:var(--green);background:#fff;border:1.5px solid var(--line2);border-radius:10px;padding:16px 18px;cursor:pointer;box-shadow:0 2px 0 rgba(21,71,52,.10)}
+.opt:active{background:var(--tint)}
+.feed{font-size:1.15rem;max-width:62ch;display:flex;flex-direction:column;gap:6px}
+.feed strong{font-family:var(--display);font-size:clamp(1.6rem,3.4vw,2.2rem);line-height:1.05}
+.feed.good strong{color:var(--good)} .feed.miss strong{color:var(--gold-text)}
+.final{display:grid;grid-template-columns:1.2fr 1fr;gap:28px;align-items:center}
+@media (max-width:820px){.final{grid-template-columns:1fr}}
+.qrs{display:flex;gap:18px;justify-content:center}
+.qrs figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:8px}
+.qr{width:min(220px,32vw);aspect-ratio:1;background:#fff;border-radius:10px;padding:10px;display:grid;place-items:center;box-shadow:0 0 0 1px var(--line);color:var(--dim);text-align:center;font-size:.9rem}
+.qr img{width:100%;height:100%;object-fit:contain}
+.qrs figcaption{font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--gold-text);font-size:.9rem}
+.phones{font-size:1.05rem;margin:0}
+.staffbar{border-top:2px dashed var(--line2);padding-top:14px;display:flex;flex-direction:column;gap:10px}
+.staffbar .lbl{font-weight:700;color:var(--dim)}
+.tog{appearance:none;font:inherit;font-weight:700;font-size:1.1rem;padding:12px 20px;border-radius:999px;border:2px solid var(--green);background:#fff;color:var(--green);cursor:pointer}
+.tog:active{background:var(--green);color:#fff}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--dim);font-size:.9rem;margin-top:auto;padding-top:20px}
+.hold{appearance:none;font:inherit;font-size:.85rem;font-weight:700;letter-spacing:.06em;color:var(--dim);background:transparent;border:1.5px solid var(--line2);border-radius:999px;padding:8px 14px;cursor:pointer;display:inline-flex;gap:8px;align-items:center}
+.hold i{width:12px;height:12px;border-radius:50%;background:var(--gold)}
+.hold.pressing{background:var(--tint)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--green);color:#fff;padding:12px 20px;border-radius:999px;font-weight:700;z-index:9}
+#sendFrame{position:fixed;left:-2000px;top:0;width:400px;height:300px;border:0;opacity:0;pointer-events:none}
+.fade{animation:fade .35s ease both} @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.pop{animation:pop .4s ease both} @keyframes pop{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+.notice{background:#fff7e0;border-left:4px solid var(--gold);padding:10px 14px;border-radius:4px}
+.okline{border-left:4px solid var(--good);padding:6px 12px;color:var(--good)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:820px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{border-left:3px solid var(--green);padding:6px 12px}
+.stat .n{font-family:var(--display);font-size:clamp(1.8rem,4vw,2.6rem);font-weight:700}
+.stat .l{font-size:.9rem;color:var(--dim)}
+.sec{display:flex;flex-direction:column;gap:10px}
+.lines{margin:0;padding-left:18px} .lines li{margin:4px 0}
+.statement{background:#fff;border-radius:8px;padding:14px 16px;box-shadow:0 0 0 1px var(--line);max-width:80ch}
+.field input{font:inherit;padding:10px 12px;border-radius:8px;border:1.5px solid var(--line2);width:min(100%,420px)}
+/* checklist cards shared with the Welcome game */
+.checks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:900px){.checks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.check{appearance:none;font:inherit;font-size:1.02rem;font-weight:600;color:var(--green);text-align:left;cursor:pointer;background:#fff;border:1.5px solid var(--line2);border-radius:10px;padding:12px 14px;display:flex;gap:10px;align-items:center;line-height:1.25;box-shadow:0 2px 0 rgba(21,71,52,.10)}
+.check i{flex:none;width:24px;height:24px;border:2.5px solid var(--green);border-radius:4px;display:grid;place-items:center;font-style:normal;font-weight:800;color:var(--green)}
+.check span{display:flex;flex-direction:column;gap:2px}
+.check em{font-style:normal;font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--good)}
+.check.on{border-color:var(--gold);background:#fffaf0} .check.on i{background:var(--gold);border-color:var(--gold)} .check.on i::after{content:"\2713"}
+.check.revealed{border-color:var(--good);cursor:default} .check.revealed i{background:var(--good);border-color:var(--good);color:#fff} .check.revealed i::after{content:"\2713"}
+.check.could{border:1.5px dashed var(--good);cursor:default} .check.could i{border-color:var(--good)}
+.check.alone{border-style:dashed;opacity:.55;cursor:default} .check.alone.picked{opacity:1;border-color:var(--miss);border-style:solid}
+.check.alone.picked i{background:var(--miss);border-color:var(--miss);color:#fff} .check.alone.picked i::after{content:"\2715"} .check.alone em{color:var(--miss)}
+.check[disabled]{cursor:default}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips .tag{font-size:.8rem;padding:6px 10px}
+.friend{font-family:var(--display);font-size:clamp(1.5rem,3.2vw,2.1rem);line-height:1.2;margin:0}
+.tog.all{background:var(--green);color:#fff}
+
+.wordtop{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.dots{display:flex;gap:6px} .dots i{width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 2px var(--line2)}
+.dots i.done{background:var(--green);box-shadow:none} .dots i.on{background:var(--gold);box-shadow:none}
+.wordcard{background:#fffdf7;border-radius:20px;box-shadow:0 0 0 2px var(--gold) inset,0 6px 0 rgba(21,71,52,.18);padding:30px 32px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.wordcard.twin{background:var(--green);box-shadow:0 0 0 3px var(--gold) inset,0 6px 0 rgba(21,71,52,.3)}
+.wc-label{font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.8rem;color:var(--gold-text)}
+.wordcard.twin .wc-label{color:var(--gold)}
+.wc-word{font-family:var(--display);font-size:clamp(2.4rem,6vw,4rem);font-weight:700;line-height:1.05;color:var(--green)}
+.wordcard.twin .wc-word{color:#fff}
+.wopts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.wopt{appearance:none;font:inherit;font-size:1.25rem;font-weight:700;color:var(--green);background:#fff;border:2px solid var(--line2);border-radius:14px;padding:18px 16px;cursor:pointer;box-shadow:0 2px 0 rgba(21,71,52,.10)}
+.wopt:active{transform:scale(.98)}
+.wopt.right{border-color:var(--good);background:#eef6ef;color:var(--good)} .wopt.right::before{content:"\2713  "}
+.wopt.wrong{border-color:var(--miss);background:#fbefe9;color:var(--miss)}
+.wopt.also{border-color:var(--gold);background:#fff7e0;color:var(--gold-text)}
+.wopt.dim{opacity:.45} .wopt[disabled]{cursor:default}
+.couplet{font-family:var(--display);font-size:clamp(1.2rem,2.4vw,1.5rem);line-height:1.35;margin:0;color:var(--green);border-left:4px solid var(--gold);padding-left:14px}
+.hub{position:relative;width:100%;max-width:900px;margin:0 auto;aspect-ratio:16/8}
+.hub svg{position:absolute;inset:0;width:100%;height:100%}
+.hub line{stroke:var(--gold);stroke-width:3;vector-effect:non-scaling-stroke;opacity:0;animation:fadeln .5s ease forwards}
+@keyframes fadeln{to{opacity:1}}
+.hub-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--green);color:#fff;font-family:var(--display);font-weight:700;font-size:1.35rem;text-align:center;padding:18px 22px;border-radius:999px;box-shadow:0 0 0 4px var(--gold),0 6px 0 rgba(21,71,52,.3);display:flex;flex-direction:column;gap:2px;z-index:2}
+.hub-center small{font-family:inherit;font-size:.72rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
+.hub-node{position:absolute;transform:translate(-50%,-50%) scale(.6);opacity:0;background:#fff;color:var(--green);font-weight:700;font-size:.92rem;padding:8px 12px;border-radius:999px;box-shadow:0 0 0 2px var(--good);white-space:nowrap;animation:popin .35s ease forwards;z-index:1}
+@keyframes popin{to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@media (max-width:700px){.wopts{grid-template-columns:1fr}.hub{aspect-ratio:1/1}.hub-node{font-size:.75rem;white-space:normal;max-width:30%;text-align:center}}
+.semline{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.semline span{font-size:.72rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;text-align:center;padding:8px 4px 6px;border-bottom:5px solid var(--line2);color:var(--dim)}
+.semline span.done{border-color:var(--green);color:var(--green)} .semline span.on{border-color:var(--gold);color:var(--gold-text)}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="board"><div class="brand">Mental Health Matters <b>First Thing</b></div><div class="downs" id="downs" aria-label="Progress"></div></header>
+  <main id="screen" aria-live="polite"></main>
+</div>
+<iframe id="sendFrame" title="Sending results" aria-hidden="true" tabindex="-1"></iframe>
+<div id="toast" hidden></div>
+<script>
+(() => {
+"use strict";
+const COLUMNS = [ { id: "w1", name: "Week 1" }, { id: "w3", name: "Week 3" }, { id: "ex", name: "First exams" }, { id: "mid", name: "Mid-semester" } ];
+const O = (k, t, s) => ({ k, t, s });
+const TILES = [
+  { col: "w1", level: 100, text: "It's your first week. Everyone in your hall seems to already have their people.",
+    opts: [O("bucc", "Make a free initial appointment at the Counseling Center", "BUCC initial appointment"), O("bucc", "Join a free Counseling Center group", "BUCC group"),
+           O("bucc", "Try free online therapy through Uwill", "Uwill therapy"), O("partner", "Talk to your Community Leader", "Community Leader"),
+           O("partner", "Talk with your resident chaplain", "Resident chaplain"), O("people", "Call family or a friend from home", "Family or friend"),
+           O("people", "Check out a student org", "Student org"), O("alone", "Stay in your room until it passes", "Stay in room"),
+           O("alone", "Wait for someone to invite you", "Wait to be invited")] },
+  { col: "w1", level: 200, text: "Classes are fine. You go to class, go back to your room, repeat. You're just quiet. It's not a big deal.",
+    opts: [O("bucc", "Make a free initial appointment at the Counseling Center", "BUCC initial appointment"), O("bucc", "Join a free Counseling Center group", "BUCC group"),
+           O("bucc", "Meet one-on-one with a Counseling Center counselor", "BUCC counseling"), O("partner", "Try a Campus Rec class or intramural", "Campus Rec"),
+           O("partner", "Go to an event your Community Leader is hosting", "Community Leader event"), O("people", "Grab a meal with someone from class", "Meal with classmate"),
+           O("people", "Check out a student org", "Student org"), O("alone", "Decide that's just how you are", "That's just me"),
+           O("alone", "Wait until next semester to try", "Wait until next semester")] },
+  { col: "w3", level: 100, text: "The new-school buzz is gone. You're homesick and counting the days until break.",
+    opts: [O("bucc", "Make a free initial appointment at the Counseling Center", "BUCC initial appointment"), O("bucc", "Join a free Counseling Center group", "BUCC group"),
+           O("bucc", "Reach Uwill after hours on a hard night", "Uwill after hours"), O("partner", "Talk with your resident chaplain", "Resident chaplain"),
+           O("partner", "Talk to your Community Leader", "Community Leader"), O("people", "Call or video chat with family", "Family"),
+           O("people", "Find one regular weekly thing on campus", "Weekly campus thing"), O("alone", "Count down the days and push through", "Push through"),
+           O("alone", "Skip things to stay in your room", "Stay in room")] },
+  { col: "w3", level: 200, text: "Your family keeps asking how it's going. It's been harder than you expected, and you're not sure how to say that.",
+    opts: [O("bucc", "Make a free initial appointment at the Counseling Center", "BUCC initial appointment"), O("bucc", "Let your family know they can call the Counseling Center for advice", "Family calls BUCC"),
+           O("bucc", "Talk it through with Uwill after hours", "Uwill after hours"), O("partner", "Talk with your resident chaplain", "Resident chaplain"),
+           O("partner", "Talk to your Community Leader", "Community Leader"), O("people", "Tell them honestly, even a little", "Tell family honestly"),
+           O("people", "Talk it over with a friend first", "Friend"), O("alone", "Keep saying “it's great!”", "Say it's great"),
+           O("alone", "Avoid their calls for a while", "Avoid calls")] },
+  { col: "ex", level: 100, text: "You got a 58 on your first exam. You've never failed anything before.",
+    opts: [O("bucc", "Make a free initial appointment at the Counseling Center to talk about the pressure", "BUCC initial appointment"), O("bucc", "Ask the Counseling Center to connect you with academic support", "BUCC academic connection"),
+           O("bucc", "Reach Uwill after hours if it's keeping you up", "Uwill after hours"), O("partner", "Meet with the Study Skills Center", "Study Skills"),
+           O("partner", "Meet with MESA about your major", "MESA"), O("people", "Go to your professor's office hours", "Office hours"),
+           O("people", "Tell family or a friend how it's really going", "Family or friend"), O("alone", "Study harder, on your own", "Study harder alone"),
+           O("alone", "Decide you're not cut out for this major", "Give up on major")] },
+  { col: "ex", level: 200, text: "You keep putting off your paper and can't figure out why. You're not lazy. It just feels heavy.",
+    opts: [O("bucc", "Make a free initial appointment at the Counseling Center", "BUCC initial appointment"), O("bucc", "Meet one-on-one with a Counseling Center counselor", "BUCC counseling"),
+           O("bucc", "Ask the Counseling Center to connect you with academic support", "BUCC academic connection"), O("partner", "Meet with a Study Skills coach", "Study Skills"),
+           O("partner", "Ask OALA if something is getting in the way of your learning", "OALA"), O("people", "Ask your professor for help getting started", "Professor"),
+           O("people", "Work alongside a friend at the library", "Study with friend"), O("alone", "Pull an all-nighter", "All-nighter"),
+           O("alone", "Ignore it; it's just procrastination", "Ignore it")] },
+  { col: "mid", level: 100, text: "You're seriously wondering if Baylor is the right fit. You've started looking at other schools.",
+    opts: [O("bucc", "Make a free initial appointment at the Counseling Center", "BUCC initial appointment"), O("bucc", "Talk through the decision with a Counseling Center counselor", "BUCC counseling"),
+           O("bucc", "Ask the Counseling Center to help you find the right campus office", "BUCC referral"), O("partner", "Meet with MESA", "MESA"),
+           O("partner", "Talk with the Career Center", "Career Center"), O("partner", "Talk with someone in Spiritual Life", "Spiritual Life"),
+           O("people", "Talk it over with family", "Family"), O("alone", "Decide this week, on your own", "Decide alone"),
+           O("alone", "Keep it to yourself", "Keep it to yourself")] },
+  { col: "mid", level: 200, text: "Nothing's wrong, exactly. You're just tired all the time, and things you used to enjoy feel flat.",
+    opts: [O("bucc", "Make a free initial appointment at the Counseling Center", "BUCC initial appointment"), O("bucc", "Join a free Counseling Center group", "BUCC group"),
+           O("bucc", "Try free ongoing online therapy through Uwill", "Uwill therapy"), O("partner", "Talk to Health Services", "Health Services"),
+           O("partner", "Get back to something you enjoy, like Campus Rec", "Campus Rec"), O("partner", "Talk with your resident chaplain", "Resident chaplain"),
+           O("people", "Tell a friend or family member", "Friend or family"), O("alone", "It's a phase; wait it out", "Wait it out"),
+           O("alone", "Keep busy so you don't notice", "Keep busy")] }
+].map(t => ({ ...t, id: `${t.col}-${t.level}`, colName: COLUMNS.find(c => c.id === t.col).name }));
+// The same moment in the friend's own words, for "For a friend"
+const FRIEND = {"w1-100": "It's my first week. Everyone in my hall seems to already have their people.", "w1-200": "Classes are fine. I go to class, go back to my room, repeat. I'm just quiet. It's not a big deal.", "w3-100": "The new-school buzz is gone. I'm homesick and counting the days until break.", "w3-200": "My family keeps asking how it's going. It's been harder than I expected, and I'm not sure how to say that.", "ex-100": "I got a 58 on my first exam. I've never failed anything before.", "ex-200": "I keep putting off my paper and can't figure out why. I'm not lazy. It just feels heavy.", "mid-100": "I'm seriously wondering if Baylor is the right fit. I've started looking at other schools.", "mid-200": "Nothing's wrong, exactly. I'm just tired all the time, and things I used to enjoy feel flat."};
+const tileLabel = t => `${t.colName} · ${t.level}`;
+// Know it: what the Counseling Center helps with (the answer is all of them)
+const CONCERNS = ["Adjusting to college classes", "Stress about grades or exams", "Sleep that's off", "Changes in appetite",
+  "Feeling down or not like yourself", "Worry or anxiety", "Roommate or relationship stress", "Homesickness or family stress",
+  "Feeling like you don't belong", "Loss or grief", "Big decisions, like changing majors"];
+const SERVICES = ["An initial appointment to figure out what you need", "One-on-one counseling", "Group counseling",
+  "After-hours support through Uwill", "Free ongoing online therapy through Uwill", "Help connecting to medication or psychiatry",
+  "Finding specialized care off campus", "Advice for parents and friends", "Connecting you to academic support"];
+const PARTNERS = ["Campus Living & Learning", "Study Skills Center", "MESA (Major Exploration & Success Advising)",
+  "OALA (Access & Learning Accommodation)", "Career Center", "One Stop Student Financial Services", "Health Services", "Spiritual Life"];
+const PARTNERS_MORE = ["Active Minds", "Beauchamp Addiction Recovery Center", "Campus Recreation", "Wellbeing Initiatives", "Baylor Police",
+  "Care Team", "Equity, Civil Rights & Title IX", "International Student & Scholar Services", "Multicultural Affairs", "The Store"];
+/* Shared helpers for the Welcome-family games */
+const KINDNAME = { bucc: "Counseling Center", partner: "Campus partner", people: "People", alone: "Going it alone" };
+const tileById = id => TILES.find(t => t.id === id);
+// Summarize a set of chosen options from a tile: what, how many Counseling Center (of 3), partners, any going-it-alone
+function pickStats(tile, idxs){
+  const opts = tile.opts, picks = (idxs || []).map(i => opts.at(i)).filter(Boolean);
+  const of = k => opts.filter(o => o.k === k).length, n = k => picks.filter(o => o.k === k).length;
+  return { picks: picks.map(o => o.s).join("; "), bucc: n("bucc"), buccOf: of("bucc"), prt: n("partner"), prtOf: of("partner"), alone: picks.some(o => o.k === "alone") };
+}
+const FREE_LINE = "Everything BUCC provides directly is free, including therapy through Uwill. Call BUCC during business hours to make an appointment; Uwill is there after hours. For care we connect you to, we help you navigate insurance.";
+const WELLBEING_LINE = "Your wellbeing and your grades are connected, and the Baylor University Counseling Center (BUCC) supports both, from everyday stress to diagnosable conditions. Parents can call us too.";
+/* "Know it", the same three beats as the Welcome game:
+   what does the Counseling Center help with? -> All of them. For free. -> which partners? -> And we don't do it alone. */
+function knowScreen(el, nextLabel, onNext){
+  const st = game.knowStage || 0, helps = game.helps || (game.helps = []), prt = game.prt || (game.prt = []);
+  const grid = (list, got, revealed, key, extra) => `<div class="checks">${list.map((it, i) => { const on = got.includes(i);
+    return `<button class="check ${revealed ? (on ? "revealed" : "could") : on ? "on" : ""}" data-k="${key}" data-i="${i}" ${revealed ? "disabled" : ""}><i></i><span>${esc(it)}${revealed && !on ? `<em>${extra}</em>` : ""}</span></button>`; }).join("")}</div>`;
+  el.innerHTML = `<section class="stack fade" style="gap:16px">
+    <div><span class="eyebrow">Know it</span><h2>${st === 0 ? "What can the Counseling Center help with?" : "All of them. For free."}</h2>
+      <p class="small" style="margin-top:6px">${st === 0 ? `Tap every one you think it helps with${isGroup() ? " (talk it over)" : ""}.` : `You picked ${helps.length} of ${CONCERNS.length}. ${WELLBEING_LINE}`}</p></div>
+    ${grid(CONCERNS, helps, st > 0, "helps", "This too")}
+    ${st >= 1 ? `<div class="stack pop" style="gap:12px;border-top:2px dashed var(--line2);padding-top:14px">
+      <h3>${st === 1 ? "Which of these campus partners do you think BUCC works with?" : "And we don't do it alone."}</h3>
+      <p class="small">${st === 1 ? "Tap every one you think." : `You picked ${prt.length} of ${PARTNERS.length}. BUCC works hand in hand with all of them, and more, so you get connected to the right support.`}</p>
+      ${grid(PARTNERS, prt, st > 1, "prt", "This one too")}
+      ${st === 2 ? `<div class="chips">${PARTNERS_MORE.map(p => `<span class="tag">${esc(p)}</span>`).join("")}</div>
+        <h3>Ways to get help</h3><div class="chips">${SERVICES.map(x => `<span class="tag cc">${esc(x)}</span>`).join("")}</div>
+        <p class="small">${FREE_LINE}</p>` : ""}</div>` : ""}
+    <div class="row">${st === 2 ? `<button class="btn" id="next">${nextLabel}</button>` : `<button class="btn" id="lock">Show me</button>`}</div></section>`;
+  el.querySelectorAll("[data-i]:not([disabled])").forEach(b => b.onclick = () => {
+    const k = b.dataset.k, i = +b.dataset.i, cur = game[k]; game[k] = cur.includes(i) ? cur.filter(x => x !== i) : [...cur, i]; b.classList.toggle("on"); });
+  if ($("#lock")) $("#lock").onclick = () => { game.knowStage = st + 1; render(); if (st === 0) { const h = el.querySelector(".pop"); if (h) h.scrollIntoView({ behavior: "smooth", block: "start" }); } else window.scrollTo(0, 0); };
+  if ($("#next")) $("#next").onclick = onNext;
+}
+const notIn = (list, got) => list.filter((_, i) => !(got || []).includes(i)).join("; ");
+
+/* ---------- First Thing That Comes to Mind: word association ----------
+   Words come in echo pairs: an everyday need ("Broken arm") and its mental health twin ("Broken heart").
+   Tap the first place that comes to mind (one choice). The everyday word goes to a campus partner; its twin goes to
+   the Counseling Center. Picking a partner that also fits counts as "could help too", not wrong.
+   The reveal: start with us, and we'll connect you to all of these.
+   Measures: how often the mental health words went to the Counseling Center, what they picked instead, and how often
+   the everyday words went to the right partner. */
+const PLACES = { cc: "The Counseling Center", health: "Health Services", rec: "Campus Rec", skills: "Study Skills Center",
+  cl: "Your Community Leader", advising: "Academic Advising", mesa: "MESA", chapel: "Spiritual Life", care: "The Care Team",
+  tough: "Tough it out", google: "Google it", wait: "Wait it out" };
+const ALONE = ["tough", "google", "wait"];
+// a: the everyday word and where it goes; b: its twin, which concerns it stands for, and who else could help with it
+const PAIRS = [
+  { a: "Locked out of your room", go: "cl", b: "Shut out by your roommate", c: [6], also: ["cl"] },
+  { a: "Looking for a church home", go: "chapel", b: "Looking for where you belong", c: [8], also: ["cl", "chapel", "rec"] },
+  { a: "Adding a class", go: "advising", b: "Adjusting to college classes", c: [0], also: ["skills", "advising"] },
+  { a: "Undecided on a major", go: "mesa", b: "Undecided if you belong here", c: [8], also: ["cl", "chapel"] },
+  { a: "Sick with the flu", go: "health", b: "Homesick", c: [7], also: ["cl", "chapel"] },
+  { a: "Missing your high school team", go: "rec", b: "Missing meals without noticing", c: [3], also: ["health"] },
+  { a: "Broken arm", go: "health", b: "Broken heart", c: [9, 6], also: ["chapel"] },
+  { a: "Cramming for finals", go: "skills", b: "Dreading every exam", c: [1], also: ["skills"] },
+  { a: "Training for a 5K", go: "rec", b: "Racing thoughts at 2 a.m.", c: [5, 2], also: ["health", "rec"] },
+  { a: "Family emergency back home", go: "care", b: "Grief that won't let up", c: [9], also: ["chapel", "care"] },
+  { a: "Picking next semester's classes", go: "advising", b: "Can't pick yourself back up", c: [4], also: ["health"] }];
+const PER_GAME = 4;
+const HUB = ["MESA", "Campus Living & Learning", "Academic Advising", "Study Skills Center", "Uwill online therapy", "Career Center", "Spiritual Life",
+  "Campus Rec", "Care Team", "OALA", "Psychiatry & specialized care", "Active Minds", "Health Services", "One Stop"];
+const OTHER = ["health", "rec", "skills", "cl", "advising", "mesa", "chapel", "care"];
+
+const G = {
+  key: "firstThing", dropUrl: "",
+  titleHTML: "First thing that<br><em>comes to mind.</em>",
+  tagline: "Broken arm? Broken heart? Tap the first place you'd go. Quick, no overthinking.",
+  steps: ["Word pairs", "Start with us", "Do it"],
+  stepOf: { word: 0, hub: 1, useful: 2, final: 2, thanks: 3 },
+  begin(){
+    const pairs = shuffle(PAIRS).slice(0, PER_GAME);
+    const words = pairs.flatMap(p => [
+      { pair: p, side: "a", text: p.a, opts: shuffle([p.go, "cc", shuffle(OTHER.filter(x => x !== p.go)).at(0), shuffle(ALONE).at(0)]) },
+      { pair: p, side: "b", text: p.b, opts: shuffle(["cc", p.go === "health" ? shuffle(OTHER.filter(x => x !== "health")).at(0) : p.go, shuffle(OTHER.filter(x => x !== p.go)).at(0), shuffle(ALONE).at(0)].filter((x, i, a) => a.indexOf(x) === i)) }]);
+    words.forEach(w => { while (w.opts.length < 4) { const x = shuffle(OTHER).find(o => !w.opts.includes(o)); w.opts.push(x); } });
+    Object.assign(game, { words, wi: 0, pick: null, answers: [] });
+    go("word");
+  },
+  fields(r){
+    const A = r.answers, mh = A.filter(a => a.side === "b"), ev = A.filter(a => a.side === "a");
+    return { Words: A.map(a => a.text).join("; "),
+      Answers: A.map(a => `${a.text}: ${PLACES[a.pick]}`).join(" | "),
+      MH_words_to_CC: `${mh.filter(a => a.pick === "cc").length} of ${mh.length}`,
+      MH_words_missed: mh.filter(a => a.pick !== "cc").map(a => `${a.text} (${PLACES[a.pick]})`).join("; "),
+      Everyday_words_right: `${ev.filter(a => a.pick === a.go).length} of ${ev.length}`,
+      Everyday_words_to_CC: ev.filter(a => a.pick === "cc").map(a => a.text).join("; "),
+      Picked_going_alone: `${A.filter(a => ALONE.includes(a.pick)).length} of ${A.length}` };
+  },
+  summary(rows){
+    const A = rows.flatMap(r => r.answers), mh = A.filter(a => a.side === "b"), ev = A.filter(a => a.side === "a");
+    const miss = {}; mh.filter(a => a.pick !== "cc").forEach(a => { miss[a.text] = (miss[a.text] || 0) + 1; });
+    const top = Object.entries(miss).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([w, n]) => `${w} (${n})`).join(", ");
+    const ccRate = pct(mh.filter(a => a.pick === "cc").length, mh.length);
+    return { stats: [[`${ccRate}%`, "Mental health words matched to the Counseling Center"], [`${pct(ev.filter(a => a.pick === a.go).length, ev.length)}%`, "Everyday words matched to the right campus partner"]],
+      lines: [`Picked a going-it-alone answer: ${pct(A.filter(a => ALONE.includes(a.pick)).length, A.length)}% of words`,
+        `Mental health words matched to a campus partner that could also help: ${pct(mh.filter(a => a.pick !== "cc" && a.also.includes(a.pick)).length, mh.length)}%`,
+        top ? `Most often not matched to the Counseling Center: ${esc(top)}` : "Every mental health word was matched to the Counseling Center"],
+      statement: `At ${cfg.event}, ${rows.reduce((s, r) => s + r.size, 0)} people played a word-association game pairing everyday needs with their mental health twins, like "broken arm" and "broken heart." Players matched ${ccRate}% of the mental health words to the Counseling Center, then learned it's the place to start: the Counseling Center helps with all of these, for free, and connects students to campus partners like Health Services, Study Skills and Campus Rec.` };
+  },
+  screens: {}
+};
+
+G.screens.word = el => {
+  const w = game.words[game.wi], p = w.pair, picked = game.pick, isB = w.side === "b";
+  let verdict = "", why = "", good = false;
+  if (picked) {
+    if (!isB) { good = picked === p.go;
+      verdict = good ? "Yes." : picked === "cc" ? "Not this time." : ALONE.includes(picked) ? "Maybe not." : "Close.";
+      why = good ? `${PLACES[p.go]} is the place for that.` : picked === "cc" ? `${PLACES[p.go]} is the place for this one. The Counseling Center is for the stress that can come with it.` : `${PLACES[p.go]} is the place for that.`; }
+    else { good = picked === "cc"; const also = p.also.includes(picked);
+      verdict = good ? "Yes. The Counseling Center." : also ? "They can help, too." : "Think again.";
+      why = good ? "It helps with everyday stress like this, for free, not just a crisis." : also ? `${PLACES[picked]} can help with this too. The Counseling Center helps with it, for free, and works alongside them.` : "This one's for the Counseling Center. It helps with everyday stress like this, for free, not just a crisis."; }
+  }
+  const couplet = picked && isB ? `<p class="couplet">${esc(p.a)}? <b>${esc(PLACES[p.go])}.</b><br>${esc(p.b)}? <b>The Counseling Center.</b></p>` : "";
+  el.innerHTML = `<section class="stack fade" style="gap:16px">
+    <div class="wordtop"><span class="eyebrow">Word ${game.wi + 1} of ${game.words.length}</span>
+      <div class="dots">${game.words.map((_, i) => `<i class="${i < game.wi ? "done" : i === game.wi ? "on" : ""}"></i>`).join("")}</div></div>
+    <div class="wordcard ${isB ? "twin" : ""} pop"><span class="wc-label">${isB ? "Its twin" : "First thing that comes to mind"}</span><span class="wc-word">${esc(w.text)}</span></div>
+    ${groupLine()}
+    <div class="wopts">${w.opts.map(id => { const on = picked === id;
+      let cls = ""; if (picked) { const right = isB ? id === "cc" : id === p.go, also = isB && p.also.includes(id);
+        cls = right ? "right" : on ? (also ? "also" : "wrong") : "dim"; }
+      return `<button class="wopt ${cls}" data-o="${id}" ${picked ? "disabled" : ""}>${esc(PLACES[id])}</button>`; }).join("")}</div>
+    ${picked ? `<div class="feed ${good ? "good" : "miss"} pop"><strong>${verdict}</strong><span>${esc(why)}</span></div>${couplet}
+      <div class="row"><button class="btn" id="next">${game.wi < game.words.length - 1 ? (isB ? "Next pair" : "Now its twin") : "See the big picture"}</button></div>` : ""}
+  </section>`;
+  el.querySelectorAll("[data-o]:not([disabled])").forEach(b => b.onclick = () => {
+    game.pick = b.dataset.o; game.answers.push({ text: w.text, side: w.side, pick: game.pick, go: p.go, also: p.also });
+    if (game.answers.length === game.words.length) finishPlay({ answers: game.answers });
+    render(); });
+  if ($("#next")) $("#next").onclick = () => { game.pick = null;
+    if (game.wi < game.words.length - 1) { game.wi++; render(); window.scrollTo(0, 0); } else go("hub"); };
+};
+
+G.screens.hub = el => {
+  const n = HUB.length;
+  const nodes = HUB.map((h, i) => { const a = -Math.PI / 2 + (i + 0.5) * 2 * Math.PI / n, x = 50 + 41 * Math.cos(a), y = 50 + 42 * Math.sin(a);
+    return { h, x, y, d: 0.25 + i * 0.12 }; });
+  el.innerHTML = `<section class="stack fade" style="gap:14px">
+    <div><span class="eyebrow">The big picture</span><h2>Not sure where to start? Start with us.</h2>
+      <p class="small" style="max-width:70ch">The Counseling Center helps with every one of those mental health words, for free. And when you come to us, we'll help you connect to all of these.</p></div>
+    <div class="hub" aria-label="The Counseling Center connects you to campus partners">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${nodes.map(o => `<line x1="50" y1="50" x2="${o.x}" y2="${o.y}" style="animation-delay:${o.d}s"/>`).join("")}</svg>
+      <div class="hub-center">The Counseling Center<small>Start here · free</small></div>
+      ${nodes.map(o => `<span class="hub-node" style="left:${o.x}%;top:${o.y}%;animation-delay:${o.d}s">${esc(o.h)}</span>`).join("")}</div>
+    <div class="card"><p class="small" style="margin-bottom:8px"><b>Why students come to the Counseling Center</b></p>
+      <div class="chips">${CONCERNS.map(c => `<span class="tag cc">${esc(c)}</span>`).join("")}</div></div>
+    <div class="row"><button class="btn" id="next">Next</button></div></section>`;
+  $("#next").onclick = () => go("useful");
+};
+
+/* ---------- Shared game kit: saving, sending, start / useful / QR / thanks / staff screens ----------
+   Each game defines G (its name, steps, screens, data fields) before this runs. */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+function readKey(k, f){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : f; } catch (e) { return f; } }
+function writeKey(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+function toast(m){ const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(t._t); t._t = setTimeout(() => { t.hidden = true; }, 2600); }
+function fmtDate(iso){ try { return new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); } catch (e) { return iso; } }
+window.qrFallback = img => {
+  const m = /^(qr-(?:iphone|android))(\.png|\.jpg|\.jpeg)$/.exec(img.getAttribute("src")), order = [".png", ".jpg", ".jpeg"];
+  const next = m && order[order.indexOf(m[2]) + 1];
+  if (next) { img.src = m[1] + next; return; }
+  img.parentNode.classList.add("empty"); img.replaceWith(`${img.dataset.label} code on the table`);
+};
+const KEY_PLAYS = G.key + ".plays.v1", KEY_CFG = G.key + ".config.v1";
+let cfg = { event: "New Student Welcome", lastExport: "", ...readKey(KEY_CFG, {}) };
+let plays = readKey(KEY_PLAYS, []);
+let screen = "start", game = null, idleTimer = null, homeTimer = null, confirm = "";
+const savePlays = () => { if (!writeKey(KEY_PLAYS, plays)) toast("This play couldn't be saved. Export results now."); };
+const saveCfg = () => writeKey(KEY_CFG, cfg);
+const isGroup = () => game && game.size > 1;
+const sizeLabel = n => n >= 5 ? "5+" : String(n);
+const USEFUL = [
+  { id: "learned_will_use", text: "I learned something new, and I'll use it." },
+  { id: "learned_wont_use", text: "I learned something new, but I probably won't use it." },
+  { id: "good_reminder", text: "I didn't learn anything new, but it was a good reminder." },
+  { id: "nothing_new", text: "I didn't learn anything new, and I won't use it." }];
+
+function go(s){ screen = s; clearTimeout(homeTimer); render(); tabs(); window.scrollTo(0, 0); bumpIdle(); }
+function tabs(){ const at = G.stepOf[screen];
+  $("#downs").innerHTML = at === undefined ? "" : G.steps.map((s, i) => `<span class="${at === i ? "on" : at > i ? "done" : ""}">${s}</span>`).join(""); }
+function bumpIdle(){ clearTimeout(idleTimer);
+  if (["start", "staff", "thanks", "final"].includes(screen)) return;   // the QR screen waits for staff
+  idleTimer = setTimeout(() => { game = null; go("start"); }, 120000); }
+document.addEventListener("pointerdown", bumpIdle, { passive: true });
+function render(){ const el = $("#screen"); (KIT_SCREENS[screen] || G.screens[screen])(el); }
+const groupLine = () => isGroup() ? `<p class="small"><b>Team of ${sizeLabel(game.size)}:</b> talk it over, then decide together.</p>` : "";
+
+/* A game calls finishPlay(data) once its main play is done: the row is saved, then Useful > QR > Thanks follow. */
+function finishPlay(data){
+  const row = { id: newId(), event: cfg.event, at: new Date().toISOString(), size: game.size,
+    secs: Math.round((Date.now() - game.startedAt) / 1000), ...data, useful: null, saved: null };
+  plays = [row, ...plays]; savePlays(); game.rowId = row.id;
+}
+function updateRow(p){ const r = game && plays.find(x => x.id === game.rowId); if (r) { Object.assign(r, p); savePlays(); } }
+
+const KIT_SCREENS = {
+  start(el){
+    el.innerHTML = `<section class="stack fade" style="flex:1;justify-content:center">
+      <span class="eyebrow">New Student Welcome · Baylor University Counseling Center</span>
+      <h1>${G.titleHTML}</h1>
+      <p class="lead">${G.tagline}</p>
+      <div class="stack" style="gap:10px"><span class="eyebrow" style="color:var(--dim)">How many are playing?</span>
+      <div class="sizes">${[1,2,3,4,5].map(n => `<button class="btn" data-size="${n}">${n === 5 ? "5+" : n}</button>`).join("")}</div></div>
+    </section>
+    <div class="foot"><span>Mental Health Matters · prototype</span><button class="hold" id="staffBtn"><i></i>Staff · hold</button></div>`;
+    el.querySelectorAll("[data-size]").forEach(b => b.onclick = () => { game = { size: +b.dataset.size, startedAt: Date.now() }; G.begin(); });
+    wireHold($("#staffBtn"));
+  },
+  useful(el){
+    el.innerHTML = `<section class="stack fade"><span class="eyebrow">Almost done</span><h2>Was this useful?</h2>${groupLine()}
+      <div class="opts">${USEFUL.map(u => `<button class="opt" data-u="${u.id}">${esc(u.text)}</button>`).join("")}</div></section>`;
+    el.querySelectorAll("[data-u]").forEach(b => b.onclick = () => { updateRow({ useful: b.dataset.u }); go("final"); });
+  },
+  final(el){
+    const toggles = isGroup()
+      ? `<button class="tog all" data-n="${game.size}">Everyone saved it or already had it ✓</button><span class="lbl">or how many:</span>` +
+        Array.from({ length: game.size }, (_, k) => `<button class="tog" data-n="${k}">${k}</button>`).join("")
+      : `<button class="tog all" data-n="1">Saved it or already had it ✓</button><button class="tog" data-n="0">Didn't save</button>`;
+    el.innerHTML = `<section class="stack fade">
+      <div class="final"><div class="stack" style="gap:14px">
+        <span class="eyebrow">Your next step</span><h2>Put the Counseling Center in your phone</h2>
+        <p class="lead">Scan the code for your phone to save our contacts. It's free, and it's for everyday stress, not just a crisis.</p>
+        <p class="phones">Business hours: <b>BUCC (254) 710-2467</b> · After hours: <b>Uwill (833) 969-3998</b></p></div>
+        <div class="qrs">${[["iPhone","qr-iphone.png"],["Android","qr-android.png"]].map(([l,f]) => `<figure><div class="qr"><img src="${f}" alt="${l} QR code that saves the Counseling Center contacts" data-label="${l}" onerror="qrFallback(this)"></div><figcaption>${l}</figcaption></figure>`).join("")}</div></div>
+      <div class="staffbar"><span class="lbl">Staff: ${isGroup() ? "did they save it, or already have it? Tap to finish." : "saved it or already had it?"}</span>
+        <div class="row">${toggles}</div><div class="row"><button class="btn small ghost" id="skip">Skip</button></div></div></section>`;
+    el.querySelectorAll("[data-n]").forEach(b => b.onclick = () => { updateRow({ saved: +b.dataset.n }); go("thanks"); });
+    $("#skip").onclick = () => go("thanks");
+  },
+  thanks(el){
+    el.innerHTML = `<section class="stack fade" style="flex:1;justify-content:center"><span class="eyebrow">Welcome to Baylor</span>
+      <h1>Thanks for<br>playing.</h1><p class="lead">The Counseling Center is part of your team from week 1.</p>
+      <div class="row"><button class="btn" id="next">Next group</button></div></section>`;
+    $("#next").onclick = () => { game = null; go("start"); };
+    homeTimer = setTimeout(() => { game = null; go("start"); }, 12000);
+    setTimeout(pumpSend, 500);
+  },
+  staff(el){ renderStaff(el); }
+};
+function wireHold(btn){
+  let t = null;
+  btn.addEventListener("pointerdown", e => { e.preventDefault(); btn.classList.add("pressing"); t = setTimeout(() => { btn.classList.remove("pressing"); confirm = ""; go("staff"); }, 1000); });
+  ["pointerup","pointerleave","pointercancel"].forEach(ev => btn.addEventListener(ev, () => { btn.classList.remove("pressing"); clearTimeout(t); }));
+  btn.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { confirm = ""; go("staff"); } });
+}
+
+/* ---------- results ---------- */
+function allFields(r){
+  return { Event: r.event, Played: fmtDate(r.at), Game: String(r.id).slice(-6), Group_size: sizeLabel(r.size), ...G.fields(r),
+    Useful: (USEFUL.find(u => u.id === r.useful) || {}).text || "", Saved_contact: r.saved === null || r.saved === undefined ? "" : String(r.saved), Seconds: r.secs ?? "" };
+}
+const csvCell = v => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+function toCSV(rows){ const f = rows.slice().reverse().map(allFields); const cols = f.length ? Object.keys(f[0]) : [];
+  return [cols.join(","), ...f.map(o => cols.map(c => csvCell(String(o[c] ?? ""))).join(","))].join("\n"); }
+function exportCSV(){ const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([toCSV(plays)], { type: "text/csv" }));
+  a.download = `${G.key}-results-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+
+/* ---------- send to Qualtrics (only when G.dropUrl is set) ---------- */
+let pumping = null, pumpWait = null;
+const inProgress = r => game && game.rowId === r.id && !["thanks", "start"].includes(screen);
+function pumpSend(){
+  if (!G.dropUrl || pumping || !navigator.onLine) return;
+  const next = plays.filter(r => !r.sent && !inProgress(r)).slice().reverse()[0]; if (!next) return;
+  const f = $("#sendFrame"); pumping = { id: next.id };
+  const done = ok => { if (!pumping) return; clearTimeout(pumping.timer); f.onload = null; f.src = "about:blank";
+    if (ok) { const r = plays.find(x => x.id === pumping.id); if (r) { r.sent = true; savePlays(); } cfg.lastExport = new Date().toISOString(); saveCfg(); }
+    pumping = null; if (screen === "staff") render();
+    if (ok) setTimeout(pumpSend, 300); else { clearTimeout(pumpWait); pumpWait = setTimeout(pumpSend, 60000); } };
+  f.onload = () => { let p = ""; try { p = f.contentWindow.location.pathname; } catch (e) { return; } if (/sent\.html$/.test(p)) done(true); };
+  pumping.timer = setTimeout(() => done(false), 25000);
+  f.src = G.dropUrl + (G.dropUrl.includes("?") ? "&" : "?") + new URLSearchParams(allFields(next)).toString();
+}
+window.addEventListener("online", () => setTimeout(pumpSend, 1000)); setInterval(pumpSend, 60000);
+
+function renderStaff(el){
+  const rows = plays.filter(p => p.event === cfg.event);
+  const n = rows.reduce((s, r) => s + r.size, 0), saved = rows.reduce((s, r) => s + (r.saved || 0), 0);
+  const useful = rows.filter(r => r.useful), helpful = useful.filter(r => r.useful === "learned_will_use" || r.useful === "good_reminder").length;
+  const unsent = G.dropUrl ? plays.filter(p => !p.sent).length : 0;
+  const g = rows.length ? G.summary(rows) : { lines: [], statement: "" };
+  el.innerHTML = `<section class="stack fade">
+    <div class="row" style="justify-content:space-between"><div><span class="eyebrow">Staff results · saved on this iPad</span><h2>${esc(cfg.event)}</h2></div>
+      <div class="row"><a class="btn small ghost" href="./">Arcade</a><button class="btn small" id="back">Back to game</button></div></div>
+    ${G.dropUrl ? (plays.length ? `<div class="${unsent ? "notice" : "okline"}">${unsent ? `${unsent} game(s) waiting to send to Qualtrics.` : `All ${plays.length} game(s) sent to Qualtrics ✓`}</div>` : "")
+      : `<div class="notice">Sending to Qualtrics isn't set up yet, so results stay on this iPad. Use Export CSV file to keep them.</div>`}
+    ${rows.length ? `<div class="stats">
+      <div class="stat"><div class="n">${n}</div><div class="l">People reached · ${rows.length} game${rows.length === 1 ? "" : "s"}</div></div>
+      ${g.stats.map(([v, l]) => `<div class="stat"><div class="n">${v}</div><div class="l">${l}</div></div>`).join("")}
+      <div class="stat"><div class="n">${pct(saved, n)}%</div><div class="l">Saved the contact or already had it</div></div></div>
+      <div class="sec"><h3>Details</h3><ul class="lines">${g.lines.map(l => `<li>${l}</li>`).join("")}<li>${pct(helpful, useful.length)}% said they learned something or got a good reminder</li></ul></div>
+      <div class="sec"><h3>Impact statement</h3><div class="statement">${esc(g.statement)} ${pct(saved, n)}% of people saved the Counseling Center's contact on the spot.</div></div>`
+      : `<p class="lead" style="color:var(--dim)">No plays yet for this event.</p>`}
+    <div class="sec"><h3>Results</h3><div class="row">
+      <button class="btn small ghost" id="export" ${plays.length ? "" : "disabled"}>Export CSV file</button>
+      <button class="btn small warn" id="clear" ${plays.length ? "" : "disabled"}>${confirm === "clear" ? "Tap again to erase all results" : "Erase all results"}</button></div></div>
+    <div class="sec"><h3>Event setup</h3><div class="row field"><input id="evName" value="${esc(cfg.event)}" aria-label="Event name"><button class="btn small" id="saveCfg">Save</button></div></div>
+  </section>`;
+  $("#back").onclick = () => { confirm = ""; go("start"); };
+  $("#export").onclick = exportCSV;
+  $("#clear").onclick = () => { if (confirm !== "clear") { confirm = "clear"; render(); return; } confirm = ""; plays = []; savePlays(); toast("All results erased"); render(); };
+  $("#saveCfg").onclick = () => { const v = $("#evName").value.trim(); if (v) cfg.event = v; saveCfg(); toast("Saved"); render(); };
+}
+go("start"); setTimeout(pumpSend, 2000);
+if ("serviceWorker" in navigator && window.isSecureContext && location.protocol !== "file:") navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {});
+
+})();
+</script>
+</body>
+</html>
